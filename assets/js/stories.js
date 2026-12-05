@@ -297,5 +297,47 @@ window.STORIES = [
     theme: '#3d6f9e',
     hint: 'Every animation is a page \u00b7 tap or Space to go on (or skip to the end) \u00b7 swipe or arrows to turn',
     backdrop: 'mountMyDay' // books/myday/assets/js/backdrop.js (three.js town, no music yet)
+  },
+  {
+    id: 'castle',
+    category: 'fiction',
+    title: 'A Day at the Castle',
+    blurb: 'A painted pop-up book: market day, the kitchen, the stables, a tournament, a feast, and lanterns over the castle at night!',
+    cover: 'books/castle/cover.jpg',
+    favicon: 'books/castle/favicon.svg',
+    og: 'books/castle/og.png',
+    url: 'books/castle/',
+    accent: '#f4e3a6',
+    theme: '#d9cfbe',
+    hint: 'Tap the picture to make it move \u00b7 tap the right half \u2192 next \u00b7 left half \u2192 back \u00b7 swipe to turn',
+    backdrop: 'mountCastle' // books/castle/assets/js/backdrop.js (three.js pop-up, no music yet)
+  },
+  {
+    id: 'alphabet',
+    category: 'non-fiction',
+    title: 'Fruits and Vegetables Alphabet',
+    blurb: 'A linocut alphabet: a fruit and a vegetable for every letter. Tap a print to flip it!',
+    cover: 'books/alphabet/cover.jpg',
+    favicon: 'books/alphabet/favicon.svg',
+    og: 'books/alphabet/og.png',
+    url: 'books/alphabet/',
+    accent: '#ffb8a8',
+    theme: '#cdb38a',
+    hint: 'Tap a print to flip it: fruit \u2194 vegetable \u00b7 tap the right half \u2192 next \u00b7 left half \u2192 back \u00b7 swipe to turn',
+    backdrop: 'mountAlphabet' // books/alphabet/assets/js/backdrop.js (no music yet)
+  },
+  {
+    id: 'detective',
+    category: 'puzzle',
+    title: 'The Little Detective',
+    blurb: 'Midnight, and the birthday cake has vanished! Follow ten clues across the old town with your magnifying glass. Who took it, and why?',
+    cover: 'books/detective/cover.jpg',
+    favicon: 'books/detective/favicon.svg',
+    og: 'books/detective/og.png',
+    url: 'books/detective/',
+    accent: '#f2c13a',
+    theme: '#1e2820',
+    hint: 'Drag the magnifying glass over the table, then tap the clue inside the glass \u00b7 the next page opens when you find it',
+    backdrop: 'mountDetective' // books/detective/assets/js/backdrop.js (puzzles: assets/js/minigame.js)
   }
 ];

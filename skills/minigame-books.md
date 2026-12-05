@@ -43,6 +43,14 @@ Every spec may add `prompt`, `art` (svg shown above the controls), `hint`
 | cells | `cols, rows, given, target, color, axis?` | all target cells tapped |
 | maze | `cols, rows, seed, start?, goal?, startSvg?, goalSvg?` | traced start to goal |
 | push | `map: ['#####', '#@$.#']` | every crate on a mark |
+| find | `note?` | only by the book's own code: `MINIGAME.solve(id)`; a wrong pick calls `MINIGAME.miss(id)` (hint after 3). Space / Enter and picture taps never solve it, no ↻ |
+
+Hidden-object pictures (kind `find`) handle their own input: mark the live
+element `data-mg-input` and the kit ignores swipes / taps / arrow keys that
+start inside it (and a drag there never pulls to refresh). Listen for
+`minigame-hint` { id } to make the target glow. `window.MINIGAME_EMBEDDED =
+true` (a book with only a few task pages, e.g. the style preview): no ↺ corner
+button, no "Start over" on the first page.
 
 A solved puzzle shown again draws its answer in place (right option green,
 the child's picks, the order with badges and lines, pieces in slots, the

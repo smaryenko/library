@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- a block-printed red apple on cream paper, a little out of register -->
+  <rect width="64" height="64" rx="12" fill="#f7f0e1"/>
+  <path d="M32 18C25 13 12 16 12 30C12 44 21 56 28 55C30 55 31 53 32 53C33 53 34 55 36 55C43 56 52 44 52 30C52 16 39 13 32 18Z" fill="#c9302a"/>
+  <path d="M43 20C52 26 52 40 45 50C42 52 39 54 37 54C47 44 49 31 43 20Z" fill="#8e1c1a" transform="translate(1 1)"/>
+  <ellipse cx="21" cy="27" rx="4" ry="7" transform="rotate(-22 21 27)" fill="#f0b33e" opacity=".85"/>
+  <path d="M33 15C36 8 45 7 48 10C44 15 39 17 33 15Z" fill="#4b8a30" transform="translate(-1 1)"/>
+  <path d="M32 19C32 14 33 11 35 8" stroke="#5a3a1e" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+  <path d="M16 30L19 34M18 24L21 27M15 37L19 40" stroke="#f7f0e1" stroke-width="1.6" stroke-linecap="round"/>
+</svg>

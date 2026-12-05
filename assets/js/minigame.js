@@ -49,11 +49,26 @@
 //           trace a path with the finger from start to goal
 //   push    { map: ['#####', '#@$.#', ...] }  push the crates onto the marks
 //           (# wall, . mark, $ crate, * crate on mark, @ you, + you on mark)
+//   find    { note? }  solved ONLY by the book's own code (a hidden-object
+//           picture): MINIGAME.solve() / MINIGAME.miss(). Space / Enter and
+//           taps on the picture never solve it; no ↻ button.
+//
+// Own-input zones: an element with the attribute `data-mg-input` (e.g. a
+// magnifying glass over the picture) handles its own pointer and keys: the
+// kit's swipe / tap / arrow handling ignores input that starts inside it
+// (and, like the panel, a drag there never pulls to refresh).
+//
+// window.MINIGAME_EMBEDDED = true: a book with only a few task pages among
+// normal ones (the style preview): no ↺ corner button and no "Start over"
+// panel on the first page.
 //
 // Events on window: 'minigame-mounted' { id, index, solved } after a panel
 // mounts, 'minigame-solved' { id, index, picked?, pickedIndex? } when a task
-// is first solved (pick tasks add the values / item indices the child chose).
-// API: window.MINIGAME = { isSolved(id), picked(id), flags(), current(), state(), rng }
+// is first solved (pick tasks add the values / item indices the child chose),
+// 'minigame-hint' { id, index } when the soft hint shows (after 3 misses).
+// API: window.MINIGAME = { isSolved(id), picked(id), flags(), current(), state(), rng,
+//   solve(id?), miss(id?) }  (solve / miss act on the shown page's task; with
+//   an id only if that is the shown one)
 (function () {
 'use strict';
 const PAGES = () => window.BOOK_PAGES || [];
@@ -203,6 +218,7 @@ function resetAll() {
   location.reload();
 }
 document.addEventListener('DOMContentLoaded', () => {
+  if (window.MINIGAME_EMBEDDED) return;
   const b = el('button', 'mg-reset-all', '\u21ba');
   b.type = 'button';
   b.setAttribute('aria-label', 'Start the whole game again');
@@ -275,12 +291,13 @@ function nudge() {
 const FWD = new Set(['ArrowRight', 'ArrowDown', 'PageDown']);
 const BACK = new Set(['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace']);
 const eat = e => { e.preventDefault(); e.stopImmediatePropagation(); };
-const inPanel = t => !!(t && t.closest && t.closest('.mg-panel'));
+const inPanel = t => !!(t && t.closest && t.closest('.mg-panel, [data-mg-input]'));
+const ownInput = t => !!(t && t.closest && t.closest('[data-mg-input]'));
 const onChrome = t => !!(t && t.closest && t.closest('.page-nav, .music-btn, .library-btn'));
 window.addEventListener('keydown', e => {
   if (relay) return;
   const typing = e.target && e.target.closest && e.target.closest('input, textarea, select');
-  if (typing) return;
+  if (typing || ownInput(e.target)) return;
   // Space / Enter on an unsolved tap task: solve it here and play the picture.
   // (webgl-stage.js would otherwise turn Space into a forward step, which the
   // lock then refuses: Space could never wake One in Number Cube Land.)
@@ -394,7 +411,7 @@ function mount(tb, i) {
   if (!p) return;
   const panel = el('div', 'mg-panel');
   isolate(panel);
-  const has = !!(p.choice || p.task || p.ending || (i === 0 && hasProgress()));
+  const has = !!(p.choice || p.task || p.ending || (i === 0 && hasProgress() && !window.MINIGAME_EMBEDDED));
   layout(has);
   if (!has) return;
   const host = dockFor(tb);
@@ -451,7 +468,7 @@ function renderTask(panel, p, id, i) {
   const spec = p.task(seed, ctx) || { kind: 'tap' };
   const head = el('div', 'mg-head');
   head.appendChild(el('div', 'mg-prompt', spec.prompt || ''));
-  if (spec.kind !== 'tap') {
+  if (spec.kind !== 'tap' && spec.kind !== 'find') {
     const nb = el('button', 'mg-new', '\u21bb');
     nb.type = 'button'; nb.setAttribute('aria-label', 'New puzzle');
     nb.addEventListener('click', () => {
@@ -494,6 +511,7 @@ function renderTask(panel, p, id, i) {
       hinted = true;
       if (spec.hint) { hintEl.textContent = spec.hint; hintEl.classList.add('is-on'); }
       onHint.forEach(f => f());
+      window.dispatchEvent(new CustomEvent('minigame-hint', { detail: { id, index: i } }));
     },
     onHint(f) { onHint.push(f); }
   };
@@ -509,6 +527,10 @@ function renderTask(panel, p, id, i) {
 const KINDS = {
   tap(body, spec) {
     body.appendChild(el('div', 'mg-tapnote', spec.note || '\u261d'));
+  },
+  // solved by the book's own code (MINIGAME.solve / miss), see the header
+  find(body, spec) {
+    if (spec.note) body.appendChild(el('div', 'mg-findnote', spec.note));
   },
   choice(body, spec, api) {
     const box = el('div', 'mg-options');
@@ -1146,6 +1168,7 @@ body:not(:has(.music-btn)) .mg-reset-all{right:24px}
 .mg-stars{--n:4;font-size:min(1.6em,calc(100cqw / (var(--n) * 1.18)));color:#d8cdb8;line-height:1.2;margin:0 auto;display:flex;flex-wrap:nowrap;justify-content:center;gap:0 .12em;white-space:nowrap}
 .mg-star.is-on{color:#f0b43a}
 .mg-tapnote{font-size:1.6em}
+.mg-findnote{font-size:.9em;color:#7a5a2a}
 .page-btn.mg-locked{opacity:.35}
 .page-btn.mg-nudge-btn{animation:mg-wobble .42s ease-in-out}
 @media (max-aspect-ratio:3/4),(max-width:800px){
@@ -1176,6 +1199,9 @@ window.MINIGAME = Object.assign(API, {
   picked: id => (S.solved[id] && P_()[id] ? P_()[id].values.slice() : null),
   flags,
   state: () => S,
-  current: () => ({ index: curIndex(), id: pageId(curIndex()) })
+  current: () => ({ index: curIndex(), id: pageId(curIndex()) }),
+  // for 'find' tasks (and any task the book's own picture decides)
+  solve: id => { if (live && (!id || live.id === id)) live.api.solve(); },
+  miss: id => { if (live && (!id || live.id === id) && !S.solved[live.id]) live.api.miss(); }
 });
 })();

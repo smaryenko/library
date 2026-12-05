@@ -17,8 +17,10 @@
   // --- page roster (per-book, injected) ----------------------------------
   // The engine is content-agnostic: the current book supplies its pages on
   // window.BOOK_PAGES (see books/<id>/pages.js). Each page is either an OBJECT
-  // page { title, body, build } (build() returns a layered data-part SVG) or a
-  // TEXT-ONLY page { textOnly, left, right }. No story data lives in the engine.
+  // page { title, body, build } (build() returns a layered data-part SVG), a
+  // TEXT-ONLY page { textOnly, left, right }, a pop-up page { layout: 'popup' }
+  // or a PAIR page { layout: 'pair', left, right } (picture + words on both
+  // pages, see renderPairSpread). No story data lives in the engine.
   // Assigned in init() (not at load time) so it's read AFTER the book's
   // pages.js has run, regardless of script order.
   let PAGES = [];
@@ -233,7 +235,8 @@
     objLeftSlot.innerHTML = '';
     objRightSlot.innerHTML = '';
     [objLeftSlot, objRightSlot].forEach(s => {
-      s.classList.remove('is-image', 'is-text', 'is-spread', 'is-caption', 'is-scene');
+      s.classList.remove('is-image', 'is-text', 'is-spread', 'is-caption', 'is-scene', 'is-pair');
+      s.style.removeProperty('--pw');
       clearImageSlot(s);
     });
     fitted = null;
@@ -254,6 +257,8 @@
       if (animate !== false) popIn();
       return;
     }
+
+    if (page.layout === 'pair') { renderPairSpread(i, page, animate); return; }
 
     if (isPopup(page)) { renderPopupSpread(i, page, animate); return; }
 
@@ -321,6 +326,78 @@
     fitSpreadSlot(objLeftSlot, objRightSlot, aspectOf(host), page);
     if (animate !== false) popIn();
     schedulePrerender(i + 1, objLeftSlot);
+  }
+
+  // --- PAIR layout: a picture AND its words on BOTH pages ---------------------
+  // `{ layout: 'pair', left: half, right: half }`, half = { letter, name,
+  // build, label? }: each page shows the letter (big) above its own picture
+  // and the name under it (an alphabet book). Each picture is its own object:
+  // a tap plays only the tapped one (Space / Enter play both). When a
+  // picture plays, its host gets a bubbling 'pair-play' event; a picture can
+  // change its name line by dispatching 'pair-name' { detail: { name } } on
+  // (or inside) its host. No prerender for pair pages.
+  function renderPairSpread(i, page, animate) {
+    dropPrerender();
+    const halves = [];
+    [['left', objLeftSlot, leftPanelEl], ['right', objRightSlot, rightPanelEl]].forEach(([side, slot, panel]) => {
+      const half = page[side];
+      if (!half) return;
+      const block = document.createElement('div');
+      block.className = 'pair-block';
+      const letter = document.createElement('div');
+      letter.className = 'text-block pair-letter';
+      letter.textContent = half.letter || '';
+      const pic = document.createElement('div');
+      pic.className = 'pair-pic';
+      const host = document.createElement('div');
+      host.className = 'obj-host is-tappable';
+      const obj = mountObject(host, half.build());
+      const play = obj.play;
+      obj.play = () => {
+        play();
+        host.dispatchEvent(new CustomEvent('pair-play', { bubbles: true, detail: { side } }));
+      };
+      host.__obj = obj;
+      activeObjects.push(obj);
+      const name = document.createElement('div');
+      name.className = 'text-block pair-name';
+      name.textContent = half.name || '';
+      host.addEventListener('pair-name', e => {
+        if (e.detail && e.detail.name != null) name.textContent = e.detail.name;
+      });
+      pic.appendChild(host);
+      block.append(letter, pic, name);
+      slot.appendChild(block);
+      slot.classList.add('is-image', 'is-pair');
+      halves.push({ slot, panel, host, pic, ar: aspectOf(host) });
+    });
+    overlayEl.classList.add('img-left', 'img-right');
+    fitPairSlots(halves, page);
+    if (animate !== false) popIn();
+  }
+
+  const PAIR_MARGIN = 0.07;    // inset from the page edges, fraction of the page as seen
+  function fitPairSlots(halves, page) {
+    fitted = { pair: true, halves, page };
+    const o = overlayEl.getBoundingClientRect();
+    if (!o.width) return;
+    halves.forEach(({ slot, panel, host, pic, ar }) => {
+      const p = pageBox(panel);
+      if (!(p.width > 0) || !(p.height > 0)) return;
+      const mx = p.width * PAIR_MARGIN, my = p.height * PAIR_MARGIN;
+      Object.assign(slot.style, {
+        left: `${p.left - o.left + mx}px`, top: `${p.top - o.top + my}px`,
+        width: `${p.width - 2 * mx}px`, height: `${p.height - 2 * my}px`,
+        aspectRatio: 'auto', transform: 'none'
+      });
+      slot.style.setProperty('--pw', `${p.width}px`);
+      // the picture takes what the letter and the name leave, at its own aspect
+      const r = pic.getBoundingClientRect();
+      let w = r.width, h = w / ar;
+      if (h > r.height) { h = r.height; w = h * ar; }
+      Object.assign(host.style, { width: `${Math.max(0, w)}px`, height: `${Math.max(0, h)}px` });
+      placeHitBox(host, { x: 0, y: 0, w: 1, h: 1 });
+    });
   }
 
   const SPREAD_MAX_H = 0.96;   // scene height cap, fraction of the stage
@@ -578,7 +655,9 @@
     clearTimeout(refitTimer);
     refitTimer = setTimeout(() => {
       centreStage();
-      if (fitted && fitted.spread) {
+      if (fitted && fitted.pair) {
+        fitPairSlots(fitted.halves, fitted.page);
+      } else if (fitted && fitted.spread) {
         fitSpreadSlot(fitted.slot, fitted.capSlot, fitted.ar, fitted.page);
       } else if (fitted && fitted.slot.classList.contains('is-image')) {
         fitImageSlot(fitted.slot, fitted.panel, fitted.ar);

@@ -9,7 +9,9 @@ SVG/canvas with no libraries, except the three.js books (`books/city/`, a
 live pop-up city; `books/athome/` and `books/anthill/`, raymarched clay;
 `books/longway/` and `books/numberland/`, toy-cube worlds;
 `books/wherecat/`, realistic wooden toys; `books/myday/`, a live toy town
-told in step pages); three.js is vendored in `assets/vendor/three/` (MIT) so it
+told in step pages; `books/castle/`, a painted pop-up cut from paintings);
+other new looks: `books/alphabet/` (a linocut A-Z on the pair layout) and
+`books/detective/` (a hidden-object table with a magnifying glass); three.js is vendored in `assets/vendor/three/` (MIT) so it
 works offline.
 A book can also use the **pop-up layout**: one wide scene over the whole spread
 with the caption at the bottom middle.

@@ -10,3 +10,5 @@
 *.scratch.*
 # Style preview: local only, not on the shelf
 /books/preview/
+
+/tools

@@ -313,6 +313,13 @@ nothing special, but:
 - **Pop-up layout:** `window.BOOK_LAYOUT = 'popup'` in `pages.js` (or
   `layout: 'popup'` per page). One scene spans both pages, standing on the near
   edge; the caption sits bottom-middle on a paper label (`.is-caption`).
+- **Pair layout** (alphabet books): `{ layout: 'pair', left: half, right:
+  half }`, half = `{ letter, name, build }`. Each page shows the big letter,
+  its own picture and the name under it. A tap plays only the tapped picture
+  (Space / Enter play both); the picture's host then gets a bubbling
+  `pair-play` event, and the picture can change its name line by dispatching
+  `pair-name` `{ detail: { name } }` on its host (e.g. a fruit/vegetable flip,
+  `books/preview/assets/js/linocut.js`). Pair pages are never prerendered.
 - **Live scene:** a book can set `window.BOOK_SCENE = { mount(host),
   show(i, { instant }), play(i), tilt(x, y) }` instead of per-page `build()`.
   The engine mounts it once, hides the CSS book (the scene draws its own),

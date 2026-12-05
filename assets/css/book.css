@@ -823,6 +823,34 @@ canvas.snow {
   .obj-slot.is-caption .body-line  { font-size: clamp(11px, 3vw, 15px); }
 }
 
+/* ---- Pair layout (storybook.js renderPairSpread, alphabet books) ----------
+   Both pages: a big letter, the picture, its name. storybook.js sets each
+   slot to its page box (inset) and --pw to the page width; the picture gets
+   what the letter and the name leave. */
+.obj-slot.is-pair { display: block; }
+.pair-block {
+  width: 100%; height: 100%;
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+  justify-items: center; align-items: center;
+}
+.pair-letter {
+  font-weight: 900;
+  font-size: calc(var(--pw, 300px) * .17);
+  line-height: 1;
+  color: #b23b2e;                         /* the titles' red (.title-line) */
+  text-shadow: 0 2px 0 rgba(0,0,0,.08);
+  letter-spacing: .02em;
+}
+.pair-pic { width: 100%; height: 100%; min-height: 0; display: grid; place-items: center; }
+.pair-pic .obj-host { filter: drop-shadow(0 8px 8px rgba(0,0,0,.18)); }
+.pair-name {
+  font-weight: 800;
+  font-size: calc(var(--pw, 300px) * .075);
+  line-height: 1.1;
+  color: #5a4632;
+  min-height: 1.15em;
+}
+
 /* ---- Live 3D scene books (window.BOOK_SCENE, e.g. books/city) -------------
    The scene draws its own book in 3D, so the CSS book is hidden. The canvas
    fills the stage (transparent: the backdrop shows above the pop-up). No leaf

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>A Day at the Castle</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <meta name="theme-color" content="#d9cfbe">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="A Day at the Castle">
+  <meta property="og:description" content="A painted pop-up book: market day, the kitchen, the stables, a tournament, a feast and lanterns over the castle at night.">
+  <meta property="og:url" content="https://smaryenko.github.io/library/books/castle/">
+  <meta property="og:image" content="https://smaryenko.github.io/library/books/castle/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="../../assets/css/book.css?v=46">
+</head>
+<body>
+  <!-- heavy WebGL book: shown at once (scripts are deferred), boot.js fades it out when ready -->
+  <div class="book-loading" role="status" aria-live="polite" style="--loading-bg:#d9cfbe;--loading-fg:#2a2a33"><span class="spinner" aria-hidden="true"></span><span>Loading the book…</span></div>
+  <!-- library button, #stage and hint are added by the shared boot.js -->
+  <!-- SHARED engine -->
+  <script defer src="../../assets/js/stories.js?v=39"></script>
+  <script defer src="../../assets/js/pseudo3d-object.js?v=28"></script>
+  <script defer src="../../assets/js/music.js?v=20"></script>
+  <script defer src="../../assets/js/storybook.js?v=32"></script>
+  <!-- three.js, vendored (assets/vendor/three, MIT): plain script, window.THREE -->
+  <script defer src="../../assets/vendor/three/three.global.min.js?v=1"></script>
+  <script defer src="../../assets/js/drawkit.js?v=1"></script>
+  <script defer src="../../assets/js/webgl-stage.js?v=1"></script>
+  <!-- THIS book: backdrop, the eight cut paintings, the pop-up world, roster -->
+  <script defer src="assets/js/backdrop.js?v=1"></script>
+  <script defer src="assets/art/castle-s1.js?v=5"></script>
+  <script defer src="assets/art/castle-s2.js?v=5"></script>
+  <script defer src="assets/art/castle-s3.js?v=5"></script>
+  <script defer src="assets/art/castle-s4.js?v=5"></script>
+  <script defer src="assets/art/castle-s5.js?v=5"></script>
+  <script defer src="assets/art/castle-s6.js?v=5"></script>
+  <script defer src="assets/art/castle-s7.js?v=5"></script>
+  <script defer src="assets/art/castle-s8.js?v=5"></script>
+  <script defer src="assets/js/popup.js?v=6"></script>
+  <script defer src="pages.js?v=1"></script>
+  <script defer src="../../assets/js/boot.js?v=22"></script>
+</body>
+</html>

@@ -65,6 +65,16 @@ Each skill is a standalone Markdown guide with a short "when to use" header.
   page (arrive / act steps, state a pure function of page and time, walk cap
   and gait, cutaways, character design rules); the `myday` book is the
   reference.
+- `painted-popup-books.md` — the user's paintings cut into pop-up cards
+  (`tools/cut-layers.py`, plates without blur, ground vs floating cards,
+  tap motions and light effects, the caption under the book); the `castle`
+  book is the reference.
+- `linocut-books.md` — block prints drawn in code (colour blocks out of
+  register, gouge cuts, ink filter, real colours) on the pair layout; the
+  `alphabet` book is the reference.
+- `hidden-object-books.md` — a covered table with a magnifying glass (clue
+  cover rules, look-alikes, new layout on every load, minigame kind
+  `find`); the `detective` book is the reference.
 
 Shared helpers for code-drawn books: `assets/js/drawkit.js` (math, seeded
 random, noise, 2D shapes, path strings) and `assets/js/webgl-stage.js` (hosts
