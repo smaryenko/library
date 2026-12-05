@@ -12,8 +12,9 @@
 //
 //   node tools/build-offline.js
 //
-// Re-run it whenever files are added, removed or renamed (a changed file
-// with the same name needs nothing: it is refreshed through its ?v=).
+// Re-run it whenever ANY listed file is added, removed, renamed or changed:
+// the manifest stores each file's hash, and a cached copy whose hash differs
+// from the manifest never counts as saved ("Save offline" keeps failing).
 //
 // Left out on purpose (never cached, see SKIP in sw.js for the runtime twin):
 //   og.png / og.svg   social previews, pages never load them

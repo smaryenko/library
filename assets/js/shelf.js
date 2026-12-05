@@ -563,28 +563,48 @@
       let done = 0;
       const step = () => { finished = done >= todo.length; saving_(todo.length ? Math.floor(100 * done / todo.length) : 100); };
       step();
-      // every file requested at once: GitHub Pages speaks HTTP/2, so they
-      // share one connection and the browser schedules them itself. The
-      // x-offline-save header tells sw.js to pass the request straight
+      // A few files at a time (SAVE_POOL), each tried twice. Requesting all of
+      // them at once (400+ files, 26 MB since the photo books) made phones
+      // fail: every body is held in memory for its SHA-1 at the same time,
+      // and mobile Safari drops requests under that load ("Retry saving").
+      // The x-offline-save header tells sw.js to pass the request straight
       // through instead of caching it a second time.
+      const SAVE_POOL = 6;
+      const failed = [];               // debug: { file, why, size } for the console
+      const rel = url => url.slice(scope.length);
       const one = async url => {
-        {
+        let why = '';
+        for (let attempt = 0; attempt < 2; attempt++) {
           try {
             // no-cache: a changed file must not come from the HTTP cache
             const r = await fetch(url, { cache: 'no-cache', headers: { 'x-offline-save': '1' } });
-            if (r.ok) {
-              // old ?v= copies of this file go, the fresh stamped copy stays
-              const olds = await cache.keys(url, { ignoreSearch: true });
-              await cache.put(url, await stamp(r));
-              await Promise.all(olds.filter(k => k.url !== url).map(k => cache.delete(k)));
-            }
-          } catch (err) { /* offline or gone: "Retry saving" */ }
-          done++;
-          step();
+            if (!r.ok) { why = 'HTTP ' + r.status; break; }   // gone (404): retrying won't help
+            // old ?v= copies of this file go, the fresh stamped copy stays
+            const olds = await cache.keys(url, { ignoreSearch: true });
+            await cache.put(url, await stamp(r));
+            await Promise.all(olds.filter(k => k.url !== url).map(k => cache.delete(k)));
+            why = '';
+            break;
+          } catch (err) { why = (err && (err.name + ': ' + err.message)) || String(err); }   // dropped, offline, quota
         }
+        // saved, but its content differs from the manifest: still counts as missing
+        if (!why && !(await fresh(cache, scope, rel(url), m))) {
+          const got = await cache.match(url);
+          why = 'hash mismatch (manifest ' + ((m.hashes || {})[rel(url)] || '?') + ', got ' + (got && got.headers.get('x-hash')) + ')';
+        }
+        if (why) failed.push({ file: rel(url), why, size: (m.sizes || {})[rel(url)] || 0 });
+        done++;
+        step();
       };
-      await Promise.all(todo.map(one));
+      let next = 0;
+      const worker = async () => { while (next < todo.length) await one(todo[next++]); };
+      await Promise.all(Array.from({ length: Math.min(SAVE_POOL, todo.length) }, worker));
       finished = true;
+      // debug: what could not be saved, and why
+      if (failed.length) {
+        console.warn('[offline] ' + failed.length + ' file(s) not saved (' + mb(failed.reduce((s, f) => s + f.size, 0)) + '):');
+        if (console.table) console.table(failed); else failed.forEach(f => console.warn('[offline]', f.file, '-', f.why));
+      } else console.info('[offline] all ' + todo.length + ' file(s) saved');
     }
 
     function refreshLocal() {
