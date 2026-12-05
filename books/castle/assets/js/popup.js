@@ -45,6 +45,7 @@ const LEAVES = 7, LEAF_FALL = 4.2, LEAF_SIZE = 0.28;
 const BALL_SIZE = 0.16, BALL_RATE = 0.9;   // juggling: ball size (units), throws per second
 const LANTERNS = 9, LANTERN_RISE = 4.2, LANTERN_SIZE = 0.55;
 const FIREFLIES = 26, EMBERS = 14, EMBER_RISE = 1.6;
+const BACKDROP_BLUR = 1.5, BACKDROP_DIM = 0.88;   // the full-screen landscape behind the book: softening, darkening
 const TABLE = '#d9cfbe', COVER = '#3c4a5e', EDGE = '#efe6d2';
 
 // Spreads. cards: per layer name (layers not listed get defaults)
@@ -173,6 +174,20 @@ function paperMaterial(w, h, cut) {
   if (cut) { m.transparent = true; m.alphaTest = 0.04; }
   return m;
 }
+// the full-screen backdrop: a landscape (the day background, or the night
+// one on the night spread; never the inside wall), softened, no table
+function loadBackdrop(uri, onTex) {
+  const img = new Image();
+  img.onload = () => {
+    const w = 1024, h = Math.round(w * img.height / img.width), c = G.canvas(w, h), ctx = c.getContext('2d');
+    ctx.filter = `blur(${BACKDROP_BLUR}px)`;
+    ctx.drawImage(img, -8, -8, w + 16, h + 16);    // (oversized: no dark blur rim)
+    ctx.filter = 'none'; ctx.fillStyle = `rgba(0,0,0,${1 - BACKDROP_DIM})`; ctx.fillRect(0, 0, w, h);
+    onTex(G.texture(c));
+  };
+  img.onerror = () => onTex(null);
+  img.src = uri;
+}
 function cloudCanvas() {
   const W = 1024, H = 256, c = G.canvas(W, H), ctx = c.getContext('2d'), R = rng(31);
   for (let i = 0; i < 46; i++) {
@@ -245,7 +260,8 @@ function sprite(tex, additive) {
 // ---- the world -------------------------------------------------------------------
 function makeCastle(renderer) {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(TABLE);
+  scene.background = new THREE.Color(TABLE);       // until the landscape has decoded
+  // (fog only on the book's far edges; the background picture is not fogged)
   scene.fog = new THREE.Fog(TABLE, 45, 110);
   const camera = new THREE.PerspectiveCamera(CAM_FOV, 1, 0.5, 300);
   const fitCam = new THREE.PerspectiveCamera(CAM_FOV, 1, 0.5, 300);
@@ -261,9 +277,31 @@ function makeCastle(renderer) {
   sun.target.position.set(0, 2, 4);
   scene.add(sun, sun.target, new THREE.HemisphereLight(0xf4f2ff, 0x8a7a60, HEMI_I));
 
-  const table = new THREE.Mesh(new THREE.PlaneGeometry(300, 300).rotateX(-Math.PI / 2),
-    new THREE.MeshStandardMaterial({ color: TABLE, roughness: 0.95 }));
-  table.position.y = -0.3; table.receiveShadow = true; scene.add(table);
+  // the landscape: one texture per kind, shown as the screen-filling background
+  // (cropped to cover the canvas, see coverBackdrop)
+  const bgTex = {}, bgKind = i => { const a = ART(SPREADS[i].key); return a && a.background === 'night' ? 'night' : 'day'; };
+  let bgShown = null, viewAspect = 1;
+  function coverBackdrop() {
+    const tex = scene.background;
+    if (!tex || !tex.isTexture || !tex.image) return;
+    const ia = tex.image.width / tex.image.height, k = viewAspect / ia;
+    if (k > 1) { tex.repeat.set(1, 1 / k); tex.offset.set(0, (1 - 1 / k) / 2); }
+    else { tex.repeat.set(k, 1); tex.offset.set((1 - k) / 2, 0); }
+    tex.updateMatrix(); dirty = true;
+  }
+  function showBackdrop(i) {
+    const kind = bgKind(i);
+    if (bgShown === kind) return;
+    const tex = bgTex[kind];
+    if (tex === undefined) {
+      bgTex[kind] = null;
+      const art = SPREADS.map(d => ART(d.key)).find(a => a && (a.background === 'night' ? 'night' : 'day') === kind && a.background !== 'inside');
+      if (art) loadBackdrop(art.back, t => { bgTex[kind] = t; if (t) t.matrixAutoUpdate = false; bgShown = null; dirty = true; });
+      return;
+    }
+    if (!tex) return;
+    bgShown = kind; scene.background = tex; coverBackdrop();
+  }
 
   // the book: front board + page block, spine, and the back board that turns
   const cloth = new THREE.MeshStandardMaterial({ color: COVER, roughness: 0.85 });
@@ -637,6 +675,7 @@ function makeCastle(renderer) {
         }
       }
     }
+    showBackdrop(cur);
     pose();
     const r = moving || dirty; dirty = false;
     return r;
@@ -677,6 +716,7 @@ function makeCastle(renderer) {
     const s = spanAt(dist);
     restC.copy(fitCam.position);                    // the resting camera (no tilt), for fit()
     offY = -((s.y0 + s.y1) / 2) * free / 2;          // centre the book in the free band
+    viewAspect = w / h; coverBackdrop();
     camera.aspect = w / free;
     camera.setViewOffset(w, free, 0, offY, w, h);
     scene.fog.near = dist * 1.4; scene.fog.far = dist * 3.2;

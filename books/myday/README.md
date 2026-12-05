@@ -22,7 +22,8 @@ walk (to the kerb / looks right, left, right) · cross (walks over the zebra
 crossing / waves, the car drives on) · class (to his desk / hand up) · lunch
 (the whole class eats, each classmate something different: apple, banana,
 yogurt; one page, he is already at his desk) · playground (to
-the swing / swings) · home (in through the front door / block tower) ·
+the swing / swings) · handwash (in through the front door to the sink /
+hands rubbed under the running tap) · home (to the rug / block tower) ·
 dinner (to the table / fork) · bath (into the tub / bubbles, duck) · story
 (into bed, empty-handed / the book comes up, pages turn, put away) · sleep (he lies down / yawn, eyes close, light off,
 glow stars).

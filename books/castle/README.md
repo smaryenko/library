@@ -33,4 +33,6 @@ rising lanterns and fireflies).
   cut layers stacked in an SVG).
 - `cover.jpg` / `og.png` are made from the first painting (PIL, title in
   Comic Sans MS Bold); there is no `preview.js`.
+- No table: the whole screen behind the open book is a softened landscape (the
+  day background, or the night one on the night spread; `BACKDROP_*` in `popup.js`).
 - No music yet.

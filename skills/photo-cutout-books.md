@@ -71,3 +71,17 @@ engine's next-page prerender (`book-authoring.md` §4b; on by default) mounts th
 picture in a hidden, slot-sized box, so its photo is downloaded, decoded and
 painted before the turn; no per-book warm-up code is needed (trains used to
 carry its own in `pages.js`).
+
+## Vehicle books (cars, aircraft, ships): the quick variant
+`books/cars`, `books/aircraft` and `books/ships` use the same look with less
+hand work: ONE cut per photo and a tap animation picked by kind.
+- `assets/js/photocut.js` is a shared copy of the trains builder;
+  `assets/js/photo-vehicles.js` adds `VEH.page({ img, cut, kind, dir })` with
+  the kinds drive, siren, dig, fly, hover, launch, sail, speed, still.
+- Cuts are pixel-traced: a rough or hand-drawn outline seeds OpenCV GrabCut
+  on the full photo (inside = probably vehicle, a band outside = probably
+  background), and the mask edge is traced to ≤ 220 points in viewBox units
+  (1500×1000), written to the book's `assets/js/cuts.js`. Where GrabCut goes
+  wrong, give it a better hand seed or force background patches (sky, trees,
+  ground shadows, which it tends to keep under dark cars).
+- Photos are 1200×800 like trains (the viewBox stays 1500×1000).

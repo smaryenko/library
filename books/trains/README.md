@@ -13,8 +13,10 @@ pop-up cut-out** (see `skills/photo-cutout-books.md`).
 books/trains/
   index.html              entry page
   pages.js                the 30-page roster (window.BOOK_PAGES)
-  cover.png, og.png       shelf card + social image: the toy-train page as it
-                          looks in the book (cut-out lifted off the photo)
+  cover.jpg               shelf card: the Jupiter steam engine photo
+                          (img/jupiter.jpg, 800×600 centre crop, no text)
+  cover.png, og.png       social image: the toy-train page as it looks in
+                          the book (cut-out lifted off the photo)
   favicon.svg             steam locomotive on rails at dusk
   img/*.jpg               1500×1000 photo crops, one per page (clock, horse,
                           rocket, jupiter, mail, alberni, mallard, diesel,

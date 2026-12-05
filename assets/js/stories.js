@@ -90,6 +90,48 @@ window.STORIES = [
     track: 'books/trains/assets/audio/train.mp3'
   },
   {
+    id: 'cars',
+    category: 'non-fiction',
+    title: 'Cars and Trucks',
+    blurb: 'From old-time cars to monster trucks: tap each real vehicle to start its engine!',
+    cover: 'books/cars/cover.jpg',
+    favicon: 'books/cars/favicon.svg',
+    og: 'books/cars/og.png',
+    url: 'books/cars/',
+    accent: '#ffc35c',
+    theme: '#33404f',
+    hint: 'Tap a vehicle to start it \u00b7 tap the right half \u2192 next \u00b7 left half \u2192 back \u00b7 swipe to turn',
+    backdrop: 'mountCars' // books/cars/assets/js/backdrop.js
+  },
+  {
+    id: 'aircraft',
+    category: 'non-fiction',
+    title: 'Up in the Air',
+    blurb: 'Balloons, planes, helicopters and rockets: tap each real aircraft to make it fly!',
+    cover: 'books/aircraft/cover.jpg',
+    favicon: 'books/aircraft/favicon.svg',
+    og: 'books/aircraft/og.png',
+    url: 'books/aircraft/',
+    accent: '#9fd3ff',
+    theme: '#2f5d8a',
+    hint: 'Tap an aircraft to make it fly \u00b7 tap the right half \u2192 next \u00b7 left half \u2192 back \u00b7 swipe to turn',
+    backdrop: 'mountAircraft' // books/aircraft/assets/js/backdrop.js
+  },
+  {
+    id: 'ships',
+    category: 'non-fiction',
+    title: 'Boats and Ships',
+    blurb: 'From Viking longships to giant cruise ships: tap each real boat to set it sailing!',
+    cover: 'books/ships/cover.jpg',
+    favicon: 'books/ships/favicon.svg',
+    og: 'books/ships/og.png',
+    url: 'books/ships/',
+    accent: '#7fd6e8',
+    theme: '#1f4f6b',
+    hint: 'Tap a boat to set it sailing \u00b7 tap the right half \u2192 next \u00b7 left half \u2192 back \u00b7 swipe to turn',
+    backdrop: 'mountShips' // books/ships/assets/js/backdrop.js
+  },
+  {
     id: 'dino',
     category: 'non-fiction',
     title: 'Dinosaurs',

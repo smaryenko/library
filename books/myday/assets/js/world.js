@@ -164,15 +164,18 @@ const ROUTE = [
   [-10.6, 1.5, 0],     // 38
   [-10.6, -3.0, 0],    // 39
   [-10.6, -4.3, HF],   // 40
-  [-11.0, -6.2, HF],   // 41 the hall rug (blocks)
-  [-9.2, -4.65, HF],   // 42
-  [-8.4, -7.0, HF],    // 43 the kitchen table
-  [-9.2, -4.65, HF],   // 44
-  [-12.0, -4.65, HF],  // 45
-  [-13.9, -6.3, HF],   // 46 the bath
-  [-13.6, -5.0, HF],   // 47
-  [-15.0, -4.65, HF],  // 48
-  [-16.6, -6.0, HF]    // 49 bedside
+  [-12.0, -4.65, HF],  // 41 door hall | bathroom
+  [-12.9, -6.2, HF],   // 42 the sink (wash hands)
+  [-12.0, -4.65, HF],  // 43
+  [-11.0, -6.2, HF],   // 44 the hall rug (blocks)
+  [-9.2, -4.65, HF],   // 45
+  [-8.4, -7.0, HF],    // 46 the kitchen table
+  [-9.2, -4.65, HF],   // 47
+  [-12.0, -4.65, HF],  // 48
+  [-13.9, -6.3, HF],   // 49 the bath
+  [-13.6, -5.0, HF],   // 50
+  [-15.0, -4.65, HF],  // 51
+  [-16.6, -6.0, HF]    // 52 bedside
 ];
 const CUM = [0];
 for (let i = 1; i < ROUTE.length; i++) {
@@ -454,6 +457,8 @@ function buildWorld(scene) {
     mesh(cylX(0.016, 0.14), M.chrome, -12.18, F + 0.82, -6.6, g);
     slab(g, M.chrome, -12.07, F + 1.0, -6.95, 0.02, 0.62, 0.7, 0.01);       // mirror
     mesh(cylY(0.045, 0.12), M.sky, -12.2, F + 0.81, -6.85, g);              // toothbrush cup
+    W.stream = mesh(cylY(0.009, 0.1, 8), M.water, -12.25, F + 0.76, -6.6, g);  // tap water (wash hands)
+    W.stream.castShadow = false; W.stream.visible = false; prop(W.stream);
     // toilet, front left
     slab(g, M.white, -14.86, F, -5.9, 0.45, 0.38, 0.4, 0.08);
     slab(g, M.white, -14.86, F + 0.2, -5.9, 0.15, 0.5, 0.4, 0.05);
@@ -1050,7 +1055,23 @@ function buildWorld(scene) {
       P.mouth = Math.abs(th) > 0.35 ? 0.45 : 0.1;
     } });
 
-  S('home', { cam: { t: [-10.9, 0.75, -6.4], d: 5.8, yaw: 0.1, pitch: 0.42 }, at: 41, inside: 'house', tod: 0.66, dur: 4.6,
+  // home again: in through the front door and straight to the sink to wash his hands
+  S('handwash', { cam: { t: [-13.4, 1.0, -6.4], d: 6.2, yaw: -0.12, pitch: 0.36 }, at: 42, inside: 'house', tod: 0.62, dur: 3.6,
+    base: stand(-12.74, -6.6, PI / 2, HF),
+    play(t, P) {
+      W.stream.visible = t > 0.3 && t < 3.0;
+      // both hands forward under the tap, rubbed together, then shaken dry
+      const up = seg(t, 0.2, 0.7) * (1 - seg(t, 3.1, 3.6));
+      const rub = bump(t, 0.7, 2.9) * Math.sin(t * 18);
+      P.laF = lerp(P.laF, 1.05, up); P.raF = lerp(P.raF, 1.05, up);
+      P.laE = lerp(P.laE, 0.9, up); P.raE = lerp(P.raE, 0.9, up);
+      P.laS = lerp(P.laS, -0.12, up) + rub * 0.07; P.raS = lerp(P.raS, -0.12, up) - rub * 0.07;
+      const shake = bump(t, 2.95, 3.35) * Math.sin(t * 40) * 0.12;
+      P.laE += shake; P.raE -= shake;
+      P.spine = 0.12 * up; P.hp = 0.3 * up;
+      P.mouth = bump(t, 2.9, 3.5) * 0.25;
+    } });
+  S('home', { cam: { t: [-10.9, 0.75, -6.4], d: 5.8, yaw: 0.1, pitch: 0.42 }, at: 44, inside: 'house', tod: 0.66, dur: 4.6,
     base: sitLegsOut(-11.0, HF, -6.85, 0, { laF: 0.6, raF: 0.6, laE: 0.6, raE: 0.6, spine: 0.15 }),
     play(t, P) {
       const tower = [-10.4, -6.62];
@@ -1070,7 +1091,7 @@ function buildWorld(scene) {
       P.bob = bump(t, 4.1, 4.5) * 0.03;
     } });
 
-  S('dinner', { cam: { t: [-7.6, 0.95, -6.5], d: 5.8, yaw: 0.2, pitch: 0.38 }, at: 43, inside: 'house', tod: 0.8, dur: 3.4,
+  S('dinner', { cam: { t: [-7.6, 0.95, -6.5], d: 5.8, yaw: 0.2, pitch: 0.38 }, at: 46, inside: 'house', tod: 0.8, dur: 3.4,
     base: sitAtTable({ raF: 0.8, raE: 0.6, raS: -0.15 }),
     play(t, P) {
       W.plate.visible = W.fork.visible = t > PROP_IN;
@@ -1079,7 +1100,7 @@ function buildWorld(scene) {
     } });
 
   const tubY = HF + 0.06;
-  S('bath', { cam: { t: [-13.9, 0.75, -7.1], d: 5.2, yaw: 0.22, pitch: 0.46 }, at: 46, inside: 'house', tod: 0.88, outfit: 'bath', dur: 4.8,
+  S('bath', { cam: { t: [-13.9, 0.75, -7.1], d: 5.2, yaw: 0.22, pitch: 0.46 }, at: 49, inside: 'house', tod: 0.88, outfit: 'bath', dur: 4.8,
     base: sitLegsOut(-14.6, tubY, -7.43, PI / 2, { laF: 0.5, raF: 0.5, laE: 0.8, raE: 0.8, laS: 0.3, raS: 0.3, pitch: -0.1 }),
     play(t, P) {
       const sp = bump(t, 0.15, 1.8);
@@ -1103,7 +1124,7 @@ function buildWorld(scene) {
   // book comes up and opens, three pages turn, then it is put away (so the
   // next page, lying down, starts from an empty-handed sitting pose)
   const READ = { laF: 1.0, raF: 1.0, laE: 1.2, raE: 1.2, laS: -0.25, raS: -0.25, hp: 0.35 };
-  S('story', { cam: { t: [-18.3, 0.95, -7.0], d: 5.0, yaw: 0.38, pitch: 0.36 }, at: 49, inside: 'house', bed: true, tod: 0.95, outfit: 'pj', dur: 5.4,
+  S('story', { cam: { t: [-18.3, 0.95, -7.0], d: 5.0, yaw: 0.38, pitch: 0.36 }, at: 52, inside: 'house', bed: true, tod: 0.95, outfit: 'pj', dur: 5.4,
     base: pose(BEDSIT),
     play(t, P) {
       const hold = seg(t, 0.05, 0.6) * (1 - seg(t, 4.7, 5.3));
@@ -1121,7 +1142,7 @@ function buildWorld(scene) {
 
   // good night: he lies down as the page arrives (blend from the story pose);
   // the play: a last yawn, eyes close, light off, the glow stars come out
-  S('sleep', { cam: { t: [-17.9, 0.9, -6.8], d: 6.2, yaw: 0.12, pitch: 0.42 }, at: 49, inside: 'house', bed: true, tod: 1, outfit: 'pj', dur: 3.8,
+  S('sleep', { cam: { t: [-17.9, 0.9, -6.8], d: 6.2, yaw: 0.12, pitch: 0.42 }, at: 52, inside: 'house', bed: true, tod: 1, outfit: 'pj', dur: 3.8,
     settle: 1.2, base: LIE_AWAKE,
     play(t, P) {
       P.mouth = bump(t, 0.15, 0.85) * 0.55;          // a last yawn
