@@ -132,6 +132,34 @@ window.STORIES = [
     backdrop: 'mountShips' // books/ships/assets/js/backdrop.js
   },
   {
+    id: 'motorcycles',
+    category: 'non-fiction',
+    title: 'Motorbikes and More',
+    blurb: 'Scooters, choppers, racing bikes and trikes: tap each real one to rev it up!',
+    cover: 'books/motorcycles/cover.jpg',
+    favicon: 'books/motorcycles/favicon.svg',
+    og: 'books/motorcycles/og.png',
+    url: 'books/motorcycles/',
+    accent: '#ffb15c',
+    theme: '#3a2f2a',
+    hint: 'Tap a bike to rev it up \u00b7 tap the right half \u2192 next \u00b7 left half \u2192 back \u00b7 swipe to turn',
+    backdrop: 'mountMotorcycles' // books/motorcycles/assets/js/backdrop.js
+  },
+  {
+    id: 'beach',
+    category: 'non-fiction',
+    title: 'A Day at the Beach',
+    blurb: 'Sandcastles, water slides, surfing and snorkelling: tap each photo to play!',
+    cover: 'books/beach/cover.jpg',
+    favicon: 'books/beach/favicon.svg',
+    og: 'books/beach/og.png',
+    url: 'books/beach/',
+    accent: '#ffd76a',
+    theme: '#1f6b86',
+    hint: 'Tap the picture to play \u00b7 tap the right half \u2192 next \u00b7 left half \u2192 back \u00b7 swipe to turn',
+    backdrop: 'mountBeach' // books/beach/assets/js/backdrop.js
+  },
+  {
     id: 'dino',
     category: 'non-fiction',
     title: 'Dinosaurs',

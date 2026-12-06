@@ -34,8 +34,10 @@
     const image = `<image href="${href}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="none"/>`;
     const order = ['tr-body', 'tr-near', 'tr-front', 'tr-top'];
     const cutNames = order.filter(n => cfg.cuts[n]);
+    // a cut is one polygon [[x,y]…] or a list of polygons [[[x,y]…], …]
+    const polys = c => (Array.isArray(c[0][0]) ? c : [c]).map(p => `<polygon points="${pts(p)}"/>`).join('');
     const defs = cutNames.map(n =>
-      `<clipPath id="${uid}-${n}"><polygon points="${pts(cfg.cuts[n])}"/></clipPath>`).join('');
+      `<clipPath id="${uid}-${n}">${polys(cfg.cuts[n])}</clipPath>`).join('');
     const cuts = cutNames.map(n =>
       `<g data-part="${n}"><g filter="url(#${uid}-lift)"><g clip-path="url(#${uid}-${n})">${image}</g></g></g>`).join('');
     // fx values are markup strings, or functions given the glow-filter url

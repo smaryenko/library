@@ -96,5 +96,70 @@
     }
     return buildTrain({ img: cfg.img, cuts: { 'tr-body': cfg.cut }, fx, tracks });
   }
-  window.VEH = { page };
+
+  // Layered scene pages (beach book): up to four cut layers, each a list of
+  // polygons, each with its own small move, plus one optional effect.
+  //   VEH.scene({ img, cuts: { body, near, front, top }, moves: { body: 'bob' | [ 'hop', { delay } ], … },
+  //               dir, fx: 'bubbles' | 'splash' | 'ripple' | 'sun' | 'sparkle', at: [x, y] })
+  // moves: bob (floats on water), sway (umbrella, kite, palm), hop (jumps up
+  // and lands with a squash), glide (moves forward and back), ride (bounces
+  // over waves), toss (a ball flies up and comes down), wiggle (a quick
+  // shake), still (a slow breath).
+  const PART = { body: 'tr-body', near: 'tr-near', front: 'tr-front', top: 'tr-top' };
+  const flat = c => (Array.isArray(c[0][0]) ? [].concat(...c) : c);
+  function scene(cfg) {
+    const d = cfg.dir || 0, fx = {}, tracks = [], cuts = {};
+    Object.keys(PART).forEach(n => {
+      if (!cfg.cuts[n]) return;
+      cuts[PART[n]] = cfg.cuts[n];
+      let mv = (cfg.moves || {})[n] || 'still', o = {};
+      if (Array.isArray(mv)) { o = mv[1] || {}; mv = mv[0]; }
+      const b = box(flat(cfg.cuts[n])), k = o.delay || 0, a = o.amp || 1;
+      const foot = o.origin || `${b.cx.toFixed(0)}px ${b.y1.toFixed(0)}px`, mid = `${b.cx.toFixed(0)}px ${b.cy.toFixed(0)}px`;
+      const T = fn => tracks.push(track(PART[n], SECS, fn, { origin: mv === 'toss' || mv === 'wiggle' ? (o.origin || mid) : foot }));
+      if (mv === 'bob') T(t => { const e = env(t, 0.1, 0.9);
+        return tf((d || 0) * 10 * a * out(t, 0.4, 0.75), -14 * a * Math.sin((t - k) * PI2 * 1.5) * e, 2 * a * Math.sin((t - k) * PI2 * 1.25) * e, 1); });
+      else if (mv === 'sway') T(t => tf(0, 0, 3.2 * a * Math.sin((t - k) * PI2 * 1.5) * env(t, 0.1, 0.85), 1));
+      else if (mv === 'hop') T(t => { const u = TM.cl((t - k) / 0.42, 0, 1), up = Math.sin(u * Math.PI);
+        const land = TM.spring(t, k + 0.42, 3, 6);
+        return tf(0, -70 * a * up, (d || 1) * 4 * a * up, 1) + ` scale(${(1 + 0.05 * up - 0.06 * land).toFixed(3)},${(1 - 0.03 * up + 0.06 * land).toFixed(3)})`; });
+      else if (mv === 'glide') T(t => { const e = env(t, 0.1, 0.88);
+        return tf((d || 1) * 60 * a * out(t, 0.4, 0.75), 8 * a * Math.sin(t * PI2 * 2) * e, -(d || 0) * 1.5 * Math.sin(t * PI2 * 2) * e, 1); });
+      else if (mv === 'ride') T(t => { const e = env(t, 0.05, 0.88);
+        return tf((d || 0) * 45 * a * out(t, 0.35, 0.72), -12 * a * Math.abs(Math.sin(t * PI2 * 3)) * e, -(d || 0) * 2 * Math.abs(Math.sin(t * PI2 * 3)) * e, 1); });
+      else if (mv === 'toss') T(t => { const u = TM.cl((t - k) / 0.7, 0, 1);
+        return tf((d || 1) * -60 * a * u, -220 * a * Math.sin(u * Math.PI), (d || 1) * -360 * u, 1); });
+      else if (mv === 'wiggle') T(t => tf(0, 0, 5 * a * TM.spring(t, k, 3, 3.5), 1));
+      else T(t => tf(0, -8 * a * Math.sin(t * Math.PI), 0, 1 + 0.01 * Math.sin(t * Math.PI)));
+    });
+    const all = box([].concat(...Object.values(cuts).map(flat)));
+    const [ax, ay] = cfg.at || [all.cx, all.y1 - all.h * 0.08];
+    const s = Math.min(1.4, Math.max(0.6, all.w / 900));
+    if (cfg.fx === 'bubbles') {
+      fx['fx-tr'] = spray({ x: ax, y: ay, n: 22, vx: [-50, 50], vy: [-260, -120], g: -60, life: 1.6, every: 0.08,
+        size: [5 * s, 12 * s], color: ['rgba(255,255,255,.85)', 'rgba(220,245,255,.8)'], seed: 11 });
+      tracks.push(plumeTrack('fx-tr', SECS));
+    } else if (cfg.fx === 'splash') {
+      const back = -(d || 0);
+      fx['fx-tr'] = spray({ x: ax, y: ay, n: 26, vx: d ? [back * 420, back * 120] : [-260, 260], vy: [-520, -220],
+        g: 1000, life: 0.9, every: 0.06, size: [5 * s, 11 * s], color: ['#ffffff', '#e6f4ff', '#cfe8f7'], seed: 9 });
+      tracks.push(plumeTrack('fx-tr', SECS));
+    } else if (cfg.fx === 'ripple') {
+      fx['fx-tr'] = `<g fill="none" stroke="#ffffff" stroke-linecap="round">
+        <ellipse cx="${ax.toFixed(0)}" cy="${ay.toFixed(0)}" rx="${(all.w * 0.5).toFixed(0)}" ry="${(all.h * 0.05 + 14).toFixed(0)}" stroke-width="5" opacity=".7"/>
+        <ellipse cx="${ax.toFixed(0)}" cy="${ay.toFixed(0)}" rx="${(all.w * 0.62).toFixed(0)}" ry="${(all.h * 0.07 + 20).toFixed(0)}" stroke-width="3" opacity=".45"/></g>`;
+      tracks.push(track('fx-tr', SECS, t => `${op(env(t, 0.1, 0.6) * (1 - t))};${tf(0, 0, 0, 0.85 + 0.3 * t)}`,
+        { origin: `${ax.toFixed(0)}px ${ay.toFixed(0)}px` }));
+    } else if (cfg.fx === 'sun') {
+      fx['fx-tr-2'] = gl => `<circle cx="${ax}" cy="${ay}" r="${cfg.r || 90}" fill="#fff4c8" filter="${gl}"/>`;
+      tracks.push(track('fx-tr-2', SECS, t => `${op(0.85 * env(t, 0.2, 0.7))};${tf(0, 0, 0, 1 + 0.35 * Math.sin(t * Math.PI))}`,
+        { origin: `${ax}px ${ay}px` }));
+    } else if (cfg.fx === 'sparkle') {
+      fx['fx-tr'] = spray({ x: ax, y: ay, n: 16, vx: [-200, 200], vy: [-340, -120], g: 300, life: 1.1, every: 0.07,
+        size: [4 * s, 8 * s], color: ['#fff6c2', '#ffffff', '#ffd76a'], seed: 13 });
+      tracks.push(plumeTrack('fx-tr', SECS));
+    }
+    return buildTrain({ img: cfg.img, cuts, fx, tracks });
+  }
+  window.VEH = { page, scene };
 })();

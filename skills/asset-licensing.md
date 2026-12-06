@@ -38,12 +38,13 @@ ship them **without credits**; that decision applies to this book only. Edited
 photos (e.g. `img/clock.jpg` with its hands painted out) count as the same
 source. Its `train.mp3` comes from the owner's own reference files.
 
-## Documented exception: vehicle photos (`books/cars`, `books/aircraft`, `books/ships`)
+## Documented exception: photo books (`books/cars`, `books/aircraft`, `books/ships`, `books/motorcycles`, `books/beach`)
 Same technique as trains, built from the owner's own reference photos
-(`.kiro/reference/cars|aircraft|ships|updates/`, sources not recorded),
-cropped and scaled into `img/*.jpg`. The owner chose to ship them **without
-credits** (pushed on the owner's request); this applies to these three books
-only. A watermarked reference (`speedboat`) was left out.
+(`.kiro/reference/cars|aircraft|ships|motorcycles|beach|updates/`, sources
+not recorded), cropped and scaled into `img/*.jpg`. The owner chose to ship
+them **without credits** (pushed on the owner's request); this applies to
+these five books only. A watermarked reference (`speedboat`) was left out;
+the `adventure` motorcycle photo had a corner watermark that is cropped away.
 ## Watermarked stock references
 A watermarked stock image can still be a look reference (the `anthill`
 book's clay anthill look): study it, keep it in the gitignored reference

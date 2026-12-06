@@ -28,8 +28,8 @@ Each skill is a standalone Markdown guide with a short "when to use" header.
   tap-to-zoom) instead of pseudo-3D SVG; the `space` book is the reference.
 - `photo-cutout-books.md` — books whose pictures are real colour photos turned
   into layered pop-up cut-outs (clip-path polygons, painted-out moving parts);
-  the `trains` book is the reference (`cars`, `aircraft`, `ships`: the quick
-  one-cut variant).
+  the `trains` book is the reference (`cars`, `aircraft`, `ships`,
+  `motorcycles`: the quick one-cut variant; `beach`: layered multi-cut scenes).
 - `slider-books.md` — books where each spread is one pop-up scene in two
   versions (day | night) revealed by a draggable divider in perspective;
   the `daynight` book is the reference.

@@ -22,7 +22,13 @@ const THREE = G.THREE, TIER = G.TIER;
 const { clamp, lerp, ease, rng } = K;
 
 // ---- tune by eye -------------------------------------------------------------
-const PW = 16, PD = 10.8;                  // page width (x) and depth from the spine
+// #debug in the URL: overrides from localStorage.castleDebug (set by the panel
+// at the bottom of this file); without #debug these are ignored.
+const DEBUG = /debug/.test(location.hash);
+const DBG = DEBUG ? (() => { try { return JSON.parse(localStorage.castleDebug || '{}'); } catch (e) { return {}; } })() : {};
+const D = (k, v) => (typeof DBG[k] === 'number' ? DBG[k] : v);
+const PW = D('width', 22.5), PD = D('floorLen', 19);   // page width (x) and depth from the spine
+const OPEN_A = D('openDeg', 90) * Math.PI / 180;      // back page angle from the floor when open
 const OPEN_DELAY = 0.25, OPEN_TIME = 2.2;  // the back page opens to 90 degrees
 const TURN_TIME = 1.3;                     // page turn: one leaf turns about the spine (up forward, down back)
 const RISE_TIME = 1.4;                     // each card's own stand-up time
@@ -35,11 +41,11 @@ const RIM_PX = 2.2;                        // white cut edge round every card (t
 const TOOTH = 0.22;                        // paper tooth normal strength
 const EMISSIVE = 0.5, SUN_I = 1.8, HEMI_I = 0.4;   // painted colours: half self-lit, half lit
 const SUN = [-7, 15, 21];
-const CAM_FOV = 30, CAM_PITCH = 0.12;      // low: the back page faces the reader (big), the floor shows as a strip
-const TARGET = [0.5, 0.22];                // the camera looks at this height (x back page) and depth (x floor)
+const CAM_FOV = D('fov', 15), CAM_PITCH = D('pitchDeg', 0) * Math.PI / 180;   // low: the back page faces the reader (big), the floor is a strip
+const TARGET = [D('aimHeight', 0.72), D('aimDepth', 0.13)];                // the camera looks at this height (x back page) and depth (x floor)
 const BACK_H = (ART0 => (ART0 ? ART0.h / ART0.w : 848 / 1264) * PW)((window.CASTLE_ART || {}).s1);   // back page height
 const PREV_ZONE = 0.5;                     // a tap on the upper half of the back page turns back; on the floor, forward
-const FIT_X = 0.97, FIT_Y = 0.9;           // the open book fills this much of the free view (NDC)
+const FIT_X = D('fitX', 0.95), FIT_Y = D('fitY', 0.98);           // the open book fills this much of the free view (NDC)
 const CLOUD_SPEED = 0.018, CLOUD_OPACITY = 0.38;
 const LEAVES = 7, LEAF_FALL = 4.2, LEAF_SIZE = 0.28;
 const BALL_SIZE = 0.16, BALL_RATE = 0.9;   // juggling: ball size (units), throws per second
@@ -47,6 +53,7 @@ const LANTERNS = 9, LANTERN_RISE = 4.2, LANTERN_SIZE = 0.55;
 const FIREFLIES = 26, EMBERS = 14, EMBER_RISE = 1.6;
 const BACKDROP_BLUR = 1.5, BACKDROP_DIM = 0.88;   // the full-screen landscape behind the book: softening, darkening
 const TABLE = '#d9cfbe', COVER = '#3c4a5e', EDGE = '#efe6d2';
+const PLAIN = '#a8a586';   // plain page sides and page block: the muted meadow tone of the backdrop (half self-lit, so it never reads grey)
 
 // Spreads. cards: per layer name (layers not listed get defaults)
 //   a      distance from the spine (default: CARD_A0, then CARD_STEP more
@@ -305,7 +312,7 @@ function makeCastle(renderer) {
 
   // the book: front board + page block, spine, and the back board that turns
   const cloth = new THREE.MeshStandardMaterial({ color: COVER, roughness: 0.85 });
-  const edge = new THREE.MeshStandardMaterial({ color: EDGE, roughness: 0.95 });
+  const edge = new THREE.MeshStandardMaterial({ color: PLAIN, emissive: PLAIN, emissiveIntensity: 0.5, roughness: 0.95 });
   const fb = new THREE.Mesh(new THREE.BoxGeometry(PW + 0.5, 0.12, PD + 0.35), cloth); fb.position.set(0, -0.24, PD / 2);
   const fpb = new THREE.Mesh(new THREE.BoxGeometry(PW, 0.16, PD), edge); fpb.position.set(0, -0.09, PD / 2);
   const spine = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, PW + 0.5, 16).rotateZ(Math.PI / 2), cloth); spine.position.set(0, -0.12, -0.05);
@@ -360,15 +367,19 @@ function makeCastle(renderer) {
     if (art.floor) {
       const floor = mesh(new THREE.PlaneGeometry(PW, PD).rotateX(-Math.PI / 2).translate(0, 0, PD / 2), paperMaterial(PW, PD, false));
       painted(floor, art.floor, 0);
-      floor.position.y = 0.001; floor.receiveShadow = true; sp.root.add(floor);
+      floor.position.y = 0.001; floor.receiveShadow = true; sp.root.add(floor); sp.floor = floor;
     }
     // back page (printed face down when the book is closed)
     const back = mesh(new THREE.PlaneGeometry(PW, backH).rotateX(Math.PI / 2).translate(0, 0, backH / 2), paperMaterial(PW, backH, false));
     painted(back, art.back, 0);
     back.receiveShadow = true; sp.back.add(back);
-    // plain paper on the other side (seen while the page rises from the floor)
+    // the other side (seen while the page turns): the floor painting of the
+    // spread before, so the turning leaf looks like that floor page lifting
+    const under = (i > 0 && ART(SPREADS[i - 1].key) && ART(SPREADS[i - 1].key).floor) || art.floor;
     const paper = mesh(new THREE.PlaneGeometry(PW, backH).rotateX(-Math.PI / 2).translate(0, 0.003, backH / 2),
-      new THREE.MeshStandardMaterial({ color: EDGE, roughness: 0.95, side: THREE.FrontSide }));
+      under ? paperMaterial(PW, backH, false)
+        : new THREE.MeshStandardMaterial({ color: PLAIN, emissive: PLAIN, emissiveIntensity: 0.5, roughness: 0.95, side: THREE.FrontSide }));
+    if (under) painted(paper, under, 0);
     paper.receiveShadow = true; sp.back.add(paper);
 
     // cards
@@ -506,6 +517,9 @@ function makeCastle(renderer) {
     prev = to;                          // (keep() spares cur and prev)
     [P, N].forEach(hideFx);
     leaf.add(P.root); P.root.position.y = LEAF_FLOOR;
+    // the turning leaf carries no floor: the old floor goes, the new one shows at once
+    if (P.floor) { scene.add(P.floor); P.floor.visible = dir < 0; }
+    if (N.floor) N.floor.visible = dir > 0;
     leaf.add(N.back); N.back.position.y = LEAF_BACK;
     phase = 'turn'; turnT = 0; act = -1;
     lift = dir > 0 ? 0 : Math.PI / 2;
@@ -524,6 +538,8 @@ function makeCastle(renderer) {
   function endTurn() {
     const { P, N, to } = turn;
     scene.add(P.root); P.root.position.y = 0;
+    if (P.floor) { P.root.add(P.floor); P.floor.visible = true; }
+    if (N.floor) N.floor.visible = true;
     N.page.add(N.back); N.back.position.y = 0;
     turn = null; prev = -1; cur = to; phase = 'open';
     // the shown spread's cards are already up: skip its rise, play soon
@@ -661,8 +677,8 @@ function makeCastle(renderer) {
       const sp = built[cur];
       if (sp && sp.pending > 0) t = Math.min(t, OPEN_DELAY);   // wait for the painting before opening
       const opening = t < OPEN_DELAY + Math.max(OPEN_TIME, riseOf(sp)) + 0.05;
-      th = opened ? Math.PI / 2 : (Math.PI / 2) * ease((t - OPEN_DELAY) / OPEN_TIME);
-      if (th >= Math.PI / 2 - 1e-6) { th = Math.PI / 2; opened = true; }
+      th = opened ? OPEN_A : OPEN_A * ease((t - OPEN_DELAY) / OPEN_TIME);
+      if (th >= OPEN_A - 1e-6) { th = OPEN_A; opened = true; }
       moving = opening;
       // a page turn waits for the first opening and for the other spread's art
       const next = built[target];
@@ -686,7 +702,7 @@ function makeCastle(renderer) {
   const backH0 = (ART('s1') ? ART('s1').h / ART('s1').w : 848 / 1264) * PW;
   const FIT_PTS = [];
   for (const sx of [-1, 1]) {
-    FIT_PTS.push(new THREE.Vector3(sx * PW / 2, backH0, 0));               // back page top corners
+    FIT_PTS.push(new THREE.Vector3(sx * PW / 2, backH0 * Math.sin(OPEN_A), backH0 * Math.cos(OPEN_A)));   // back page top corners
     FIT_PTS.push(new THREE.Vector3(sx * PW / 2, 0, PD));                   // floor page near corners
     FIT_PTS.push(new THREE.Vector3(sx * (PW / 2 + 0.1), -0.3, PD + 0.18)); // front board edge
   }
@@ -704,7 +720,8 @@ function makeCastle(renderer) {
   }
   let offY = 0;
   function resize(w, h, free = h) {
-    free = clamp(free, h * 0.4, h);
+    // the whole height: the caption sits over the (empty) bottom page
+    free = h;
     target3.set(0, backH0 * TARGET[0], PD * TARGET[1]);
     fitCam.aspect = w / free; fitCam.updateProjectionMatrix();
     let lo = 8, hi = 300;
@@ -753,7 +770,7 @@ function makeCastle(renderer) {
   }
   let tapDown = null, eatClick = false;
   const active = () => renderer.domElement.isConnected && document.body.classList.contains('book-scene3d') && worldShown();
-  const onControl = t => t && t.closest && t.closest('button, a, input, textarea, select, .mg-panel');
+  const onControl = t => t && t.closest && t.closest('button, a, input, textarea, select, .mg-panel, .castle-debug');
   window.addEventListener('pointerdown', e => { tapDown = active() && !onControl(e.target) ? { x: e.clientX, y: e.clientY, t: performance.now() } : null; }, true);
   window.addEventListener('pointerup', e => {
     const d = tapDown; tapDown = null;
@@ -787,4 +804,46 @@ window.castleSpread = function (i) {
     img(0, 0, art.w, art.h, art.back) + art.layers.map(L => img(L.x, L.y, L.w, L.h, L.src)).join('') + '</svg>';
 };
 window.CASTLE_SPREADS = SPREADS.length;
+
+// ---- #debug panel: sliders for the book's size and the camera --------------
+// Values are saved to localStorage.castleDebug and the page reloads with them
+// (the 3D book is built once, so sizes cannot change live).
+if (DEBUG) {
+  const F = [
+    ['width', 'Book width (both pages)', 8, 28, 0.1, PW],
+    ['floorLen', 'Bottom page length', 0.5, 40, 0.1, PD],
+    ['openDeg', 'Top page angle (°, 90 = upright)', 60, 120, 1, OPEN_A * 180 / Math.PI],
+    ['pitchDeg', 'Camera angle (° above table)', 0, 45, 0.5, CAM_PITCH * 180 / Math.PI],
+    ['fov', 'Camera lens (°, low = flat)', 6, 60, 1, CAM_FOV],
+    ['aimHeight', 'Aim height (× top page)', 0, 1, 0.01, TARGET[0]],
+    ['aimDepth', 'Aim depth (× bottom page)', 0, 1, 0.01, TARGET[1]],
+    ['fitX', 'Fill width', 0.5, 1, 0.01, FIT_X],
+    ['fitY', 'Fill height', 0.5, 1, 0.01, FIT_Y],
+  ];
+  const mount = () => {
+    const p = document.createElement('div');
+    p.style.cssText = 'position:fixed;top:8px;right:8px;z-index:99999;background:rgba(20,20,28,.88);color:#fff;font:12px/1.3 system-ui,sans-serif;padding:10px 12px;border-radius:10px;width:260px;max-height:90vh;overflow:auto';
+    p.className = 'castle-debug';
+    // taps and keys on the panel must not reach the book (page turns, swipes)
+    ['pointerdown', 'pointerup', 'click', 'touchstart', 'touchend', 'keydown', 'wheel'].forEach(ev =>
+      p.addEventListener(ev, e => e.stopPropagation()));
+    const val = {};
+    p.innerHTML = '<b>Castle debug</b>' + F.map(([k, l, a, b, s, v]) => {
+      val[k] = +(+v).toFixed(3);
+      return `<label style="display:block;margin-top:8px">${l}: <output id="cd-${k}o">${val[k]}</output>
+        <input id="cd-${k}" type="range" min="${a}" max="${b}" step="${s}" value="${val[k]}" style="width:100%"></label>`;
+    }).join('') +
+      '<div style="margin-top:10px;display:flex;gap:6px"><button id="cd-apply">Apply</button><button id="cd-reset">Reset</button><button id="cd-copy">Copy</button></div>';
+    document.body.appendChild(p);
+    F.forEach(([k]) => {
+      const i = p.querySelector('#cd-' + k);
+      i.addEventListener('input', () => { val[k] = +i.value; p.querySelector('#cd-' + k + 'o').textContent = i.value; });
+      i.addEventListener('change', () => { localStorage.castleDebug = JSON.stringify(val); location.reload(); });
+    });
+    p.querySelector('#cd-apply').onclick = () => { localStorage.castleDebug = JSON.stringify(val); location.reload(); };
+    p.querySelector('#cd-reset').onclick = () => { delete localStorage.castleDebug; location.reload(); };
+    p.querySelector('#cd-copy').onclick = () => navigator.clipboard && navigator.clipboard.writeText(JSON.stringify(val));
+  };
+  if (document.body) mount(); else document.addEventListener('DOMContentLoaded', mount);
+}
 })();

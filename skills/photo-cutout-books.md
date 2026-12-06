@@ -85,3 +85,12 @@ hand work: ONE cut per photo and a tap animation picked by kind.
   wrong, give it a better hand seed or force background patches (sky, trees,
   ground shadows, which it tends to keep under dark cars).
 - Photos are 1200×800 like trains (the viewBox stays 1500×1000).
+- `books/motorcycles` uses `VEH.page` too, but its cuts are hand-traced
+  polygons (no GrabCut), drawn over gridded views of each photo.
+- `books/beach` uses `VEH.scene({ img, cuts, moves, dir, fx, at })`: up to
+  four hand-traced cut layers (body, near, front, top → tr-body, tr-near,
+  tr-front, tr-top), each a LIST of polygons (`buildTrain` accepts a list per
+  clip), each with its own move (bob, sway, hop, glide, ride, toss, wiggle,
+  still, with optional delay/amp/origin) and one effect (bubbles, splash,
+  ripple, sun, sparkle). The seashells page cuts every shell separately and
+  spreads them over the four layers so they hop one after another.
