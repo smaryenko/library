@@ -62,3 +62,5 @@ Parts found: high: gear (theatre), tooth (dollhouse), key (jack); low: tooth
   Button has no button eyes or cross stitches, the soldier no cheeks. The
   cat is curious, never scary; peril stays mild.
 - No sounds, no timers; all art is original and drawn in code.
+
+Note (2026-12-06): `og.svg` is no longer shipped; the book has `og.png` only. Mentions of `og.svg` above describe how `og.png` was first made (`tools/build-previews.js` now writes the og scene to the temp folder).

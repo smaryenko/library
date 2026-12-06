@@ -42,3 +42,5 @@ finished book casts the first big spell: fireworks over the castle.
   smiles. No sounds, no timers. All art is original and drawn in code.
 - `cover.svg`, `og.svg`, `favicon.svg`: hand-written static SVG in the same
   style.
+
+Note (2026-12-06): `og.svg` is no longer shipped; the book has `og.png` only. Mentions of `og.svg` above describe how `og.png` was first made (`tools/build-previews.js` now writes the og scene to the temp folder).

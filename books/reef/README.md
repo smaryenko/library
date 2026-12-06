@@ -16,7 +16,7 @@ books/reef/
   pages.js                  the 14-page roster (all object pages, no text-only)
   cover.svg                 shelf-card preview art (clownfish + shell on a reef)
   favicon.svg               clownfish-on-a-teal-disc icon
-  og.svg / og.png           social preview (og.png is what og:image uses;
+  og.png                    social preview (og.png is what og:image uses;
                             raster export of og.svg)
   preview.js                cover + og scene for tools/build-previews.js
   assets/
@@ -87,3 +87,5 @@ alternate automatically.
   seahorse, a conch shell, a hermit crab, and a moray-eel photo were used only as local
   **style references** (in gitignored `.kiro/reference/underwater/`) — never
   traced, embedded, or shipped. See `skills/asset-licensing.md`.
+
+Note (2026-12-06): `og.svg` is no longer shipped; the book has `og.png` only. Mentions of `og.svg` above describe how `og.png` was first made (`tools/build-previews.js` now writes the og scene to the temp folder).

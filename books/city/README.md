@@ -44,3 +44,5 @@ assets/js/backdrop.js   pale studio table behind the book
   vector of the pop-up diorama. `og.png` is a raster export of `og.svg`
   (headless Chrome `--screenshot`, 1200×630).
 - No music track yet.
+
+Note (2026-12-06): `og.svg` is no longer shipped; the book has `og.png` only. Mentions of `og.svg` above describe how `og.png` was first made (`tools/build-previews.js` now writes the og scene to the temp folder).

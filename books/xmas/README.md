@@ -12,7 +12,7 @@ books/xmas/
   pages.js                  the 14-page roster (tree → Santa → elf → reindeer → fireplace)
   cover.svg                 shelf-card preview art
   favicon.svg               reindeer-head icon (moved from assets/favicon.svg)
-  og.svg / og.png           social preview (og.png is what og:image uses)
+  og.png                    social preview (og.png is what og:image uses)
   preview.js                cover + og scene for tools/build-previews.js
   assets/
     js/
@@ -67,3 +67,5 @@ references — never copied, traced, or shipped; they stay in the gitignored
 `.kiro/`. The "Carol of the Bells" melody ("Shchedryk", Leontovych, 1914) is
 public domain; `assets/audio/carol_of_the_bells.mp3` is the audio played.
 
+
+Note (2026-12-06): `og.svg` is no longer shipped; the book has `og.png` only. Mentions of `og.svg` above describe how `og.png` was first made (`tools/build-previews.js` now writes the og scene to the temp folder).

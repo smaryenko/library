@@ -13,7 +13,7 @@ books/race/
   pages.js                  the 14-page roster (cars → race sections → friendly tie)
   cover.svg                 shelf-card preview art (orange loop + two cars)
   favicon.svg               red-car-in-a-loop icon
-  og.svg / og.png           social preview (og.png is what og:image uses)
+  og.png                    social preview (og.png is what og:image uses)
   preview.js                cover + og scene for tools/build-previews.js
   assets/
     audio/racing.mp3        looping track
@@ -54,3 +54,5 @@ podium).
   logo, and specific castings are deliberately NOT used — the cars are generic
   chunky toy racers. Reference images live only in gitignored `.kiro/reference/`.
   See `skills/asset-licensing.md`.
+
+Note (2026-12-06): `og.svg` is no longer shipped; the book has `og.png` only. Mentions of `og.svg` above describe how `og.png` was first made (`tools/build-previews.js` now writes the og scene to the temp folder).

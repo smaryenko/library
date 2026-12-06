@@ -33,7 +33,7 @@ manifest in `assets/js/stories.js`.
 stories/
   index.html                 shelf landing page (carousel of story cards)
   assets/                    SHARED, content-agnostic
-    favicon.svg, og.svg      shelf icon + shelf social image
+    favicon.svg, og.png      shelf icon + shelf social image
     css/  shelf.css, book.css, fullview.css
     js/   stories.js (manifest), shelf.js, storybook.js, boot.js,
           pseudo3d-object.js, anim.js, motion.js, music.js,
@@ -42,7 +42,7 @@ stories/
           webgl-stage.js (a live three.js world over a normal book),
           minigame.js (puzzles, choices, branching, saved progress)
   tools/
-    build-previews.js        regenerates cover.svg + og.svg for every book (the shelf loads a cover.jpg export)
+    build-previews.js        regenerates cover.svg for every book (the shelf loads a cover.jpg export)
                              with a books/<id>/preview.js
     build-offline.js         writes offline-manifest.json (the files sw.js caches)
   sw.js                      service worker: offline cache for the shelf and every book

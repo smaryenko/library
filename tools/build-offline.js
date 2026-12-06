@@ -59,7 +59,7 @@ const bookIds = (global.window.STORIES || []).map(s => s.id)
   .filter(id => fs.existsSync(path.join(ROOT, 'books', id)))
   .sort();
 
-const shell = ['./', 'index.html', ...walk('assets')];
+const shell = ['./', 'index.html', 'manifest.webmanifest', ...walk('assets')];
 bookIds.forEach(id => {
   const c = `books/${id}/cover.jpg`;
   if (fs.existsSync(path.join(ROOT, c))) shell.push(c);

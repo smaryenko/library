@@ -55,3 +55,5 @@ walnut table in a softly blurred, warm room. No names: always "the cat" and
   `--screenshot` export of `og.svg` (1200×630) and is what the og/twitter
   meta tags and the shelf `og` field point at. `favicon.svg` is hand-written.
 - No music yet. All art is original and made in code.
+
+Note (2026-12-06): `og.svg` is no longer shipped; the book has `og.png` only. Mentions of `og.svg` above describe how `og.png` was first made (`tools/build-previews.js` now writes the og scene to the temp folder).

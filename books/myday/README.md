@@ -92,3 +92,5 @@ assets/js/backdrop.js   soft sky wash shown while the scene loads
   (headless Chrome `--screenshot`, 1200×630) and is what the og/twitter
   meta tags and the shelf `og` field point at. `favicon.svg` is hand-written.
 - No music track yet.
+
+Note (2026-12-06): `og.svg` is no longer shipped; the book has `og.png` only. Mentions of `og.svg` above describe how `og.png` was first made (`tools/build-previews.js` now writes the og scene to the temp folder).

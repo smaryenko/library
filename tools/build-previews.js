@@ -2,7 +2,7 @@
 // Generic preview builder for the shelf.
 //
 // Regenerates every book's shelf-card cover (books/<id>/cover.svg, 400x300)
-// and social / Open Graph image (books/<id>/og.svg, 1200x630) from that
+// and the source scene of its social image (og, 1200x630) from that
 // book's OWN character builders, so the previews always match the in-book
 // art. Content-agnostic: the scene for each book lives in that book's
 // `books/<id>/preview.js`; this tool only discovers them, supplies shared
@@ -16,8 +16,8 @@
 // where `h` is the helper kit below (embed, title, rand, W/H sizes).
 //
 // The output is static SVG (click-animation <style>s are stubbed out).
-// og.png (what the <meta og:image> tags point at) is a raster export of
-// og.svg — not produced here.
+// Books ship og.png ONLY: the og scene is written to the temp folder
+// (<tmp>/<id>-og.svg) just for exporting og.png, never into the book.
 
 'use strict';
 
@@ -83,7 +83,7 @@ ids.forEach(id => {
   const spec = require(path.join(BOOKS, id, 'preview.js'))(helpers);
   ['cover', 'og'].forEach(kind => {
     if (typeof spec[kind] !== 'function') return;
-    const out = path.join(BOOKS, id, `${kind}.svg`);
+    const out = kind === 'og' ? path.join(require('os').tmpdir(), `${id}-og.svg`) : path.join(BOOKS, id, `${kind}.svg`);
     fs.writeFileSync(out, spec[kind]());
     console.log('wrote', path.relative(ROOT, out));
   });

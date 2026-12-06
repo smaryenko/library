@@ -32,7 +32,7 @@ window.BOOK_SCENE = { mount(host), show(i, { instant }), play(i), tilt(x, y), de
   (`vehicles.js`), `print.js`, `world.js`, `scene.js`, and `boot.js` last.
   `scene.js` must set `BOOK_SCENE` before `boot.js`. `?v=N` on everything.
 - `pages.js`, `kit.js` (copy city's), `print.js`, `world.js`, `scene.js`,
-  `backdrop.js`, `README.md`, `favicon.svg`, `cover.svg`, `og.svg`, `og.png`,
+  `backdrop.js`, `README.md`, `favicon.svg`, `cover.svg`, `og.png`,
   `preview.js`, shelf entry in `assets/js/stories.js` (see `book-authoring.md`).
 
 ## Page data
@@ -133,6 +133,5 @@ window.BOOK_PAGES = [
 ## Previews
 
 `preview.js` is Node-only (`module.exports = h => …`), used by
-`node tools/build-previews.js <id>` to write `cover.svg` (400×300) and
-`og.svg` (1200×630) as a drawn vector of the diorama; `og.png` is a
-screenshot of `og.svg`.
+`node tools/build-previews.js <id>` to write `cover.svg` (400×300) as a drawn vector of the diorama. The
+social image is `og.png` only (1200×630, no `og.svg`).

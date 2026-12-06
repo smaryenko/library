@@ -15,7 +15,7 @@ not have to touch the engine to add a book.
 stories/
   index.html                 shelf landing page (the card carousel)
   assets/                     SHARED — the engine + global controls + chrome
-    og.svg                    shelf's own social preview image
+    og.png                    shelf's own social preview image
     favicon.svg               shelf favicon (a bookshelf; book-neutral)
     css/   shelf.css, book.css, fullview.css
     js/    stories.js         the manifest: list of available books
@@ -32,11 +32,11 @@ stories/
     <book-id>/               ONE folder per book, everything it needs inside
       index.html             book entry page (so books/<id>/ is a short link)
       pages.js               this book's page roster (title/body/build per page)
-      preview.js             optional node scene for cover.svg / og.svg (tools/build-previews.js)
+      preview.js             optional node scene for cover.svg (tools/build-previews.js)
       cover.svg              source art for the shelf card (not loaded by the shelf)
       cover.jpg              the shelf-card preview the manifest points at
       favicon.svg            per-book favicon
-      og.svg + og.png        per-book Open Graph / social preview image (both required)
+      og.png                 per-book Open Graph / social preview image (PNG only, 1200×630; no og.svg)
       assets/                book-specific media + character builders
         js/    backdrop.js   this book's backdrop scene (e.g. winter night)
                <character>.js builders returning layered data-part SVG
@@ -73,7 +73,7 @@ window.STORIES = [
     category: 'fiction',                // card corner label: 'fiction' | 'non-fiction' | 'puzzle'
     cover: 'books/xmas/cover.jpg',      // card preview: always a raster image
     favicon: 'books/xmas/favicon.svg',
-    og: 'books/xmas/og.svg',
+    og: 'books/xmas/og.png',
     url: 'books/xmas/',                 // short link (folder's index.html)
     accent: '#ffd36e',                  // shelf-card title colour (light, readable on dark)
     theme: '#0a1b3a',                   // theme-color
@@ -247,18 +247,18 @@ emit the shapes into one SVG, name the movers, write a few keyframe tracks.
   (PIL). Re-export whenever `cover.svg` changes. Screenshot an HTML wrapper
   (`<img src="cover.svg" style="display:block;width:400px;height:300px">`,
   body margin 0), not the bare SVG: a viewBox-only SVG gets letterboxed and
-  leaves a white strip (this hit upwego and athome). Same for `og.svg`.
+  leaves a white strip (this hit upwego and athome).
 - **favicon.svg** — original vector icon for this book's tab.
-- **og image** — social/link preview (1200×630). REQUIRED, in BOTH forms:
-  `og.svg` (the source art) and `og.png` (headless Chrome
-  `--screenshot --window-size=1200,630` of `og.svg`). The og/twitter meta
-  tags and the manifest `og` point at `og.png`, the most broadly supported
-  form for social scrapers. Re-export the PNG whenever `og.svg` changes.
-- **preview.js** — node-only scene for the cover + og image, built from the
+- **og image** — social/link preview (1200×630). REQUIRED as `og.png` ONLY
+  (no `og.svg` is shipped in any book). Make it however suits the book (a
+  photo crop plus title, or a headless-Chrome screenshot of a temporary SVG
+  scene that is then thrown away). The og/twitter meta tags and the manifest
+  `og` point at `og.png`.
+- **preview.js** — node-only scene for the cover image, built from the
   book's own builders. `node tools/build-previews.js [id…]` regenerates
-  `cover.svg` / `og.svg` for every book that has one (the generic tool lives in
+  `cover.svg` for every book that has one (the generic tool lives in
   `tools/`; the scene stays with the book). Re-run it whenever character art
-  changes. `og.png` is a separate raster export of `og.svg`.
+  changes.
 - **backdrop.js** — this book's backdrop scene builder (the xmas book's winter
   night + snow). Optional: a book with no backdrop just omits it from the
   manifest. The backdrop is NOT shared — each book brings its own.
@@ -369,7 +369,7 @@ uses the same `pinch.js` on every zoomed view.
 ## 5. Checklist for a new book
 
 - [ ] Every book ships its preview images: `cover.svg` + `cover.jpg` (shelf
-  card) and `og.svg` + `og.png` (social preview), see §4.
+  card) and `og.png` (social preview, no `og.svg`), see §4.
 - [ ] `books/<id>/` folder created with `index.html`, `pages.js`, `cover.jpg` (raster, see §4),
       `favicon.svg`, `og` image, and `assets/js/` character builders.
 - [ ] The book page `<body>` holds **only `<script>` tags**. The shared

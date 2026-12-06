@@ -12,7 +12,7 @@ books/dino/
   index.html        entry page; also loads the shared fullview.css/js + pinch.js
   pages.js          the 14-page roster (size ladder → 11 animals → asteroid → survivors)
   preview.js        cover + og scene for tools/build-previews.js
-  cover.svg, favicon.svg, og.svg / og.png
+  cover.svg, favicon.svg, og.png
   assets/
     audio/jurassic_park.mp3   looping track
     css/dino.css              book-specific layout
@@ -41,3 +41,5 @@ asteroid → the survivors.
 - Long names carry soft hyphens (`\u00AD`) so titles can break on phones.
 - Music: confirm the source/licence of `jurassic_park.mp3` and credit it here
   (see `skills/asset-licensing.md`).
+
+Note (2026-12-06): `og.svg` is no longer shipped; the book has `og.png` only. Mentions of `og.svg` above describe how `og.png` was first made (`tools/build-previews.js` now writes the og scene to the temp folder).
