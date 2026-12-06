@@ -18,7 +18,7 @@ strings, so it costs nothing per frame).
 - `assets/js/objects.js`: ~110 objects drawn in code (shaded realistic
   vector, top view, light from the top left; `tone()` makes a shaded
   gradient from any colour), and `SETS`: per place the clue, its size,
-  look-alike decoys (more later in the book), the objects, extras and the
+  `lookalikes` (kept empty: no table holds anything like its clue), the objects, extras and the
   flat base layer. Colour variety: made things (`PAINT`) get their own hue
   on every table (`PAINT_HUES`, kept `AVOID` degrees from the set's clue
   hue `avoid`), natural things are a little brighter (`BOOST`), clues and

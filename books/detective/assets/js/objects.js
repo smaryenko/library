@@ -836,78 +836,78 @@ function pickHue(R, avoid) {
 }
 
 // ---- the ten places ------------------------------------------------------------------
-// clue + its size (absolute scale; the others are 1.4-1.9), look-alike
-// decoys (more of them later in the book), the things on the table, extras
+// clue + its size (absolute scale; the others are 1.4-1.9), lookalikes
+// (kept empty: nothing on a table may resemble the clue), the things on the table, extras
 // that may appear twice, and the flat base layer laid edge to edge. avoid =
 // the clue's hue: no made thing on that table is painted near it.
 const SETS = {
   bakery: {
-    clue: 'ticket', clueSize: 0.64, lookalikes: ['tag', 'receipt', 'tag', 'receipt', 'recipeCard'],
+    clue: 'ticket', clueSize: 0.64, lookalikes: [],
     items: ['croissant', 'baguette', 'boule', 'roll', 'rollingPin', 'whisk', 'woodSpoon', 'teaspoon', 'butterKnife', 'egg', 'eggShell',
       'flourSack', 'sugarJar', 'cup', 'butterDish', 'cookie', 'cupcake', 'cherries', 'pipingBag', 'measuringCup', 'ovenGlove', 'rosemary',
-      'weight', 'cutter', 'honeyJar', 'honeyDipper', 'strawberry', 'cinnamon', 'recipeCard', 'napkin', 'lemon', 'pastryBrush', 'sugarCubes'],
+      'weight', 'cutter', 'honeyJar', 'honeyDipper', 'strawberry', 'cinnamon', 'napkin', 'lemon', 'pastryBrush', 'sugarCubes'],
     extras: ['egg', 'cookie', 'strawberry', 'roll', 'cherries'],
-    base: ['napkin', 'recipeCard', 'flourSack', 'napkin', 'boule', 'recipeCard', 'ovenGlove', 'butterDish']
+    base: ['napkin', 'flourSack', 'napkin', 'boule', 'ovenGlove', 'butterDish']
   },
   station: {
-    avoid: 0, clue: 'ribbon', clueSize: 0.72, lookalikes: ['ribbonBlue', 'ribbonGreen', 'ribbonYellow', 'ribbonBlue', 'ticket'],
+    avoid: 0, clue: 'ribbon', clueSize: 0.72, lookalikes: [],
     items: ['suitcase', 'umbrella', 'newspaper', 'pocketWatch', 'gloves', 'bowlerHat', 'postcard', 'sandwich', 'apple', 'thermos', 'scarf',
-      'coins', 'glasses', 'pen', 'book', 'cup', 'teaspoon', 'receipt', 'tag', 'cookie', 'roll', 'lemon', 'sugarCubes', 'mapSheet'],
-    extras: ['coins', 'apple', 'pen', 'postcard', 'tag'],
+      'coins', 'glasses', 'pen', 'book', 'cup', 'teaspoon', 'cookie', 'roll', 'lemon', 'sugarCubes', 'mapSheet'],
+    extras: ['coins', 'apple', 'pen', 'postcard', 'coins'],
     base: ['newspaper', 'scarf', 'mapSheet', 'postcard', 'napkin', 'newspaper']
   },
   park: {
-    avoid: 0, clue: 'candle', clueSize: 0.88, lookalikes: ['candleDecoy', 'crayon', 'crayon', 'pencil', 'candleDecoy'],
+    avoid: 0, clue: 'candle', clueSize: 0.88, lookalikes: [],
     items: ['kite', 'football', 'sunglasses', 'daisy', 'frisbee', 'sandwich', 'apple', 'banana', 'juiceBox', 'toyCar', 'teddy', 'bucket',
       'leaf', 'pinecone', 'book', 'cap', 'waterBottle', 'strawberry', 'cherries', 'cookie', 'napkin'],
     extras: ['leaf', 'daisy', 'pinecone', 'apple', 'leaf'],
     base: ['blanket', 'newspaper', 'scarf', 'napkin', 'blanket']
   },
   partyshop: {
-    avoid: 45, clue: 'brassKey', clueSize: 0.7, lookalikes: ['silverKey', 'plainKey', 'silverKeyTag', 'plainKey', 'tag', 'silverKey'],
+    avoid: 45, clue: 'brassKey', clueSize: 0.7, lookalikes: [],
     items: ['balloon', 'mask', 'partyHat', 'garland', 'sweets', 'giftBox', 'lollipop', 'streamer', 'blower', 'cupcake', 'cookie', 'sugarJar',
-      'ribbonBlue', 'ribbonGreen', 'tissue', 'candleDecoy', 'crayon', 'coins', 'scarf'],
+      'tissue', 'candleDecoy', 'crayon', 'coins', 'scarf'],
     extras: ['sweets', 'balloon', 'giftBox', 'streamer', 'sweets'],
     base: ['tissue', 'garland', 'napkin', 'tissue', 'newspaper']
   },
   harbour: {
-    avoid: 215, clue: 'blueFeather', clueSize: 0.74, lookalikes: ['greyFeather', 'whiteFeather', 'greyFeather', 'whiteFeather', 'greyFeather', 'fish'],
+    avoid: 215, clue: 'blueFeather', clueSize: 0.74, lookalikes: [],
     items: ['rope', 'shell', 'starfish', 'fish', 'buoy', 'compass', 'hook', 'crab', 'bottle', 'anchor', 'pebble', 'sailorCap', 'mapSheet',
       'lemon', 'sandwich', 'thermos', 'gloves', 'coins', 'pocketWatch'],
     extras: ['shell', 'pebble', 'fish', 'starfish', 'shell'],
     base: ['net', 'canvas', 'mapSheet', 'net', 'canvas']
   },
   fair: {
-    avoid: 45, clue: 'mapPiece', clueSize: 0.66, lookalikes: ['paperScrap', 'paperScrap', 'postcard', 'envelope', 'paperScrap', 'tag'],
+    avoid: 45, clue: 'mapPiece', clueSize: 0.66, lookalikes: [],
     items: ['hoopla', 'rosette', 'duck', 'teddy', 'candyFloss', 'ticketRoll', 'popcorn', 'balloon', 'toyCar', 'football', 'blower', 'coins',
       'lollipop', 'sweets', 'mask', 'partyHat', 'streamer', 'juiceBox', 'cap'],
     extras: ['hoopla', 'duck', 'sweets', 'coins', 'hoopla'],
-    base: ['blanket', 'tissue', 'garland', 'newspaper', 'tissue']
+    base: ['blanket', 'garland', 'blanket', 'garland']
   },
   museum: {
-    avoid: 218, clue: 'libraryCard', clueSize: 0.7, lookalikes: ['greenCard', 'museumLabel', 'museumLabel', 'postcard', 'recipeCard', 'greenCard'],
+    avoid: 218, clue: 'libraryCard', clueSize: 0.7, lookalikes: [],
     items: ['ammonite', 'crystal', 'oldCoin', 'globe', 'shell', 'starfish', 'arrowhead', 'vase', 'tooth', 'butterfly', 'bone', 'pocketWatch',
       'compass', 'glasses', 'whiteFeather', 'greyFeather', 'pebble', 'book'],
     extras: ['oldCoin', 'arrowhead', 'ammonite', 'tooth', 'oldCoin'],
-    base: ['velvet', 'mapSheet', 'newspaper', 'velvet', 'museumLabel']
+    base: ['velvet', 'velvet']
   },
   library: {
-    avoid: 68, clue: 'dogBall', clueSize: 0.92, lookalikes: ['lemon', 'redBall', 'lemon', 'apple', 'redBall', 'lemon'],
+    avoid: 68, clue: 'dogBall', clueSize: 0.92, lookalikes: [],
     items: ['book', 'glasses', 'teaCup', 'pen', 'pencil', 'bookmark', 'inkwell', 'envelope', 'notebook', 'cookie', 'pocketWatch', 'receipt',
-      'newspaper', 'postcard', 'globe', 'teaspoon', 'sugarCubes', 'candleDecoy'],
+      'newspaper', 'postcard', 'teaspoon', 'sugarCubes', 'candleDecoy'],
     extras: ['book', 'book', 'pencil', 'bookmark', 'book'],
     base: ['newspaper', 'mapSheet', 'velvet', 'notebook', 'newspaper']
   },
   garden: {
-    avoid: 45, clue: 'starEnvelope', clueSize: 0.62, lookalikes: ['envelope', 'envelope', 'seedPacket', 'postcard', 'seedPacket', 'envelope'],
-    items: ['flowerPot', 'trowel', 'seedPacket', 'wateringCan', 'carrot', 'tomato', 'gloves', 'snail', 'leaf', 'daisy', 'pinecone', 'ladybird',
+    avoid: 45, clue: 'starEnvelope', clueSize: 0.62, lookalikes: [],
+    items: ['flowerPot', 'trowel', 'wateringCan', 'carrot', 'tomato', 'gloves', 'snail', 'leaf', 'daisy', 'pinecone', 'ladybird',
       'twine', 'pebble', 'apple', 'bucket', 'banana'],
     extras: ['leaf', 'daisy', 'ladybird', 'carrot', 'leaf'],
-    base: ['canvas', 'newspaper', 'blanket', 'canvas', 'seedPacket']
+    base: ['canvas', 'blanket', 'canvas']
   },
   townhall: {
-    avoid: 30, clue: 'miniCake', clueSize: 0.8, lookalikes: ['donut', 'cookie', 'donut', 'plate'],
-    items: ['giftBox', 'plate', 'crayon', 'partyHat', 'balloon', 'garland', 'sweets', 'cookie', 'lollipop', 'streamer', 'blower', 'napkin',
+    avoid: 30, clue: 'miniCake', clueSize: 0.8, lookalikes: [],
+    items: ['giftBox', 'plate', 'crayon', 'partyHat', 'balloon', 'garland', 'sweets', 'lollipop', 'streamer', 'blower', 'napkin',
       'juiceBox', 'fork', 'strawberry', 'cherries', 'teaspoon', 'candle', 'tissue'],
     extras: ['giftBox', 'plate', 'sweets', 'balloon', 'giftBox'],
     base: ['tissue', 'napkin', 'garland', 'tissue', 'blanket']
