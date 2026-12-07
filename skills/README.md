@@ -77,6 +77,21 @@ Each skill is a standalone Markdown guide with a short "when to use" header.
   cover rules, look-alikes, new layout on every load, minigame kind
   `find`); the `detective` book is the reference.
 
+- `felt-board-books.md` — felt pieces on a felt board that ask questions
+  about one scene (stations per tap, answers on the picture, unfiltered
+  faces, a short story on the text page); the `questions` book is the
+  reference.
+- `cutaway-books.md` — a machine opened up for young children (one
+  parameter drives every part, max 3 labels, all text visible, sentences
+  light in turn); the `carworks` book is the reference.
+- `minichart-books.md` — calm hand-drawn objects in the Minicharts look,
+  with only a few pages as charts drawn as the thing (ratios with a visible
+  unit); the `planet` book is the reference.
+
+Books without a style guide of their own (`xmas`, `race`, `reef`, `dino`,
+`seasons`) follow `svg-character-authoring.md` and
+`3d-animation-from-reference.md`.
+
 Shared helpers for code-drawn books: `assets/js/drawkit.js` (math, seeded
 random, noise, 2D shapes, path strings) and `assets/js/webgl-stage.js` (hosts
 a live three.js world over a normal book, story-step inputs, quality tier).

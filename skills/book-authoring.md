@@ -366,6 +366,31 @@ fits the window), and `data-fullview-zoom="off"` turns that off;
 past its viewBox so it fills any spare space. The space book's own planet zoom
 uses the same `pinch.js` on every zoomed view.
 
+## 4b. Lessons from recent books (apply to every new book)
+- **Text must fit a phone.** The text page sits beside the picture; on a
+  phone in landscape it holds a short title and about 1-3 short sentences
+  (~20-25 words). Drop the title when it would wrap to three lines. Put
+  detail in the picture, not in the text.
+- **Never hide text behind taps.** If a page has several sentences, show
+  them all and light them in turn during the tap animation.
+- **Pictures are strict XML.** The engine parses each picture with
+  `DOMParser('image/svg+xml')`: every attribute needs a value
+  (`data-x="1"`, never bare `data-x`), escape `&` and `<`, no HTML entities.
+  One mistake blanks the whole page with a parser error.
+- **Pages that keep state between taps** (question stations, touched chart
+  parts, one-turn machines): the engine splits a picture into one `<svg>` per
+  depth layer, so write the state (a `data-*` attribute or class) onto every
+  copy of the shown picture and never onto the next-page prerender
+  (`.obj-prerender`). Copy `tapkit.js` from `books/questions/`,
+  `books/carworks/` or `books/planet/`. Text that changes on tap lives in a
+  `<span data-<key>-text>` in `bodyHtml`.
+- **Numbers for children** are ratios with a visible unit ("for every 20
+  buckets"), never an absolute amount that reads as true for everyone.
+- **Faces** that a filter would warp go on their own unfiltered layer.
+- **No cover.jpg / og.png yet?** The manifest may point `cover` at
+  `cover.svg` until the raster export is done; leave `og` out until `og.png`
+  exists.
+
 ## 5. Checklist for a new book
 
 - [ ] Every book ships its preview images: `cover.svg` + `cover.jpg` (shelf

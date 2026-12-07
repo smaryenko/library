@@ -157,6 +157,16 @@ const OBJ_DEPTH = {
   // preview — toy shop at night (books/preview/assets/js/toyshop.js)
   'ts-wall': -34, 'ts-back': -24, 'ts-shelf': -6, 'ts-box': 4, 'ts-soldier': 10,
   'ts-doll': 14, 'ts-fx': 18, 'ts-light': 26,
+  // preview — Minicharts-style bathtub chart (books/preview/assets/js/minichart.js)
+  'mc-paper': -30, 'mc-tub': 0, 'mc-label': 16,
+  // preview — technical cutaway engine (books/preview/assets/js/engine.js)
+  'en-back': -24, 'en-block': -6, 'en-move': 6, 'en-label': 18,
+  // preview — felt board park (books/preview/assets/js/felt.js)
+  'fb-board': -34, 'fb-far': -18, 'fb-mid': -4, 'fb-near': 10, 'fb-pieces': 20, 'fb-face': 20,
+  // questions — felt board book (books/questions/): reuses the fb-* keys above
+  // planet — Minicharts-look environment book (books/planet/assets/js/)
+  'pl-paper': -30, 'pl-back': -14, 'pl-main': 0, 'pl-fx': 10, 'pl-label': 16,
+  // carworks — engine-cutaway car book (books/carworks/): reuses the en-* keys above
   // generic fallbacks for future builders
   base: -40, mid: 0, fore: 30, top: 50
 };

@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300">
+  <!-- static felt park for the shelf: girl, kite, dog, ball, the red "Who?" tag -->
+  <rect width="400" height="300" fill="#9fcbe4"/>
+  <!-- sun and clouds -->
+  <g fill="#f3a72b"><circle cx="70" cy="82" r="7"/><circle cx="96" cy="94" r="7"/><circle cx="104" cy="120" r="7"/><circle cx="44" cy="94" r="7"/><circle cx="36" cy="120" r="7"/><circle cx="70" cy="142" r="7"/></g>
+  <circle cx="70" cy="112" r="24" fill="#ffd23f"/>
+  <circle cx="70" cy="112" r="19" fill="none" stroke="#f3a72b" stroke-width="1.2" stroke-dasharray="3.2 2.6"/>
+  <g fill="#fbfaf4"><circle cx="276" cy="48" r="11"/><circle cx="291" cy="40" r="15"/><circle cx="309" cy="37" r="17"/><circle cx="326" cy="45" r="12"/><rect x="266" y="48" width="71" height="10" rx="5"/></g>
+  <!-- hills -->
+  <path d="M-10 210C40 170 110 150 180 168S300 140 410 170V300H-10Z" fill="#7fb77a"/>
+  <path d="M60 300C90 230 140 180 190 172S300 200 350 300Z" fill="#5f9e4f"/>
+  <path d="M80 296C108 236 146 192 190 184S290 210 330 296" fill="none" stroke="#3b6331" stroke-width="1.1" stroke-dasharray="3.2 2.6"/>
+  <!-- tree -->
+  <path d="M336 252H352L350 200L356 184L344 170L332 182L338 200Z" fill="#8a5a34"/>
+  <circle cx="324" cy="156" r="22" fill="#3f8a3c"/><circle cx="364" cy="152" r="22" fill="#3f8a3c"/><circle cx="344" cy="128" r="26" fill="#56a24a"/><circle cx="344" cy="162" r="20" fill="#56a24a"/>
+  <circle cx="332" cy="134" r="3.6" fill="#e0322e"/><circle cx="356" cy="146" r="3.6" fill="#e0322e"/>
+  <!-- meadow -->
+  <path d="M-10 262C60 252 150 266 260 258S410 248 410 248V310H-10Z" fill="#4f8a43"/>
+  <!-- the girl -->
+  <g transform="translate(190 170)">
+    <path d="M-8 -22H-3L-4 -4H-8ZM2 -22H7L8 -4H4Z" fill="#f2c2a0"/>
+    <ellipse cx="-7" cy="-2" rx="6" ry="3.4" fill="#7a2e2a"/><ellipse cx="7" cy="-2" rx="6" ry="3.4" fill="#7a2e2a"/>
+    <path d="M-6 -50H6L17 -18Q0 -12 -17 -18Z" fill="#f28c28"/>
+    <path d="M-15 -20Q0 -16 15 -20" fill="none" stroke="#fff3e0" stroke-width="1.1" stroke-dasharray="3.2 2.6"/>
+    <path d="M-5 -46L-11 -27M5 -46L19 -33" stroke="#f28c28" stroke-width="6.4" stroke-linecap="round"/>
+    <circle cx="-11" cy="-27" r="3.2" fill="#f2c2a0"/><circle cx="19" cy="-33" r="3.2" fill="#f2c2a0"/>
+    <ellipse cx="-9" cy="-64" rx="5" ry="10" fill="#6b3d22"/><ellipse cx="9" cy="-64" rx="5" ry="10" fill="#6b3d22"/>
+    <circle cx="0" cy="-62" r="12.5" fill="#f2c2a0"/>
+    <path d="M-13 -60V-70Q-6 -77 4 -77Q11 -74 13 -64Q8 -67 2 -66Q-3 -68 -8 -65Z" fill="#6b3d22"/>
+    <ellipse cx="9" cy="-75" rx="5" ry="3.4" fill="#e0322e"/><ellipse cx="15" cy="-72" rx="4.2" ry="3" fill="#e0322e"/>
+    <path d="M-7 -61q2.4 -2.6 4.8 0M2.4 -61q2.4 -2.6 4.8 0" fill="none" stroke="#3a2a22" stroke-width="1.4" stroke-linecap="round"/>
+    <circle cx="-7" cy="-56.5" r="2.4" fill="#f4a0a0" opacity=".45"/><circle cx="7.5" cy="-56.5" r="2.4" fill="#f4a0a0" opacity=".45"/>
+    <path d="M-2.6 -56q2.6 2.4 5.2 0" fill="none" stroke="#b0503a" stroke-width="1.3" stroke-linecap="round"/>
+  </g>
+  <!-- kite and string -->
+  <path d="M209 137C230 100 238 112 268 88" fill="none" stroke="#f6f1e4" stroke-width="1.8" stroke-dasharray="5 1.2"/>
+  <path d="M268 36L286 62H268Z" fill="#8b5bd6"/><path d="M268 62H250L268 36Z" fill="#ff6fa8"/>
+  <path d="M268 62H286L268 88Z" fill="#ff6fa8"/><path d="M268 88L250 62H268Z" fill="#8b5bd6"/>
+  <path d="M268 88C258 102 276 114 262 128" fill="none" stroke="#f6f1e4" stroke-width="2"/>
+  <!-- dog and ball -->
+  <g transform="translate(96 252)">
+    <path d="M-17 -18L-30 -30L-26 -32L-14 -22Z" fill="#7d5128"/>
+    <g fill="#7d5128"><ellipse cx="-12" cy="-5" rx="3.6" ry="6"/><ellipse cx="-5" cy="-5" rx="3.6" ry="6"/><ellipse cx="6" cy="-5" rx="3.6" ry="6"/><ellipse cx="13" cy="-5" rx="3.6" ry="6"/></g>
+    <ellipse cx="0" cy="-15" rx="19" ry="10" fill="#b0773f"/><ellipse cx="-6" cy="-17" rx="7" ry="5" fill="#7d5128"/>
+    <path d="M11 -24L19 -22L17 -16L10 -18Z" fill="#e0322e"/>
+    <circle cx="20" cy="-28" r="10" fill="#b0773f"/><ellipse cx="28" cy="-24" rx="5.5" ry="4.4" fill="#e7c8a0"/>
+    <path d="M13 -36L9 -22L14 -19L19 -33Z" fill="#7d5128"/>
+    <circle cx="22" cy="-31" r="1.6" fill="#2a2420"/><circle cx="32" cy="-25" r="2.2" fill="#2a2420"/>
+  </g>
+  <circle cx="144" cy="244" r="8" fill="#e0322e"/><path d="M136 243q8 5 16 0" fill="none" stroke="#fff3e0" stroke-width="2.4"/>
+</svg>

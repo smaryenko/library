@@ -10,9 +10,43 @@ live pop-up city; `books/athome/` and `books/anthill/`, raymarched clay;
 `books/longway/` and `books/numberland/`, toy-cube worlds;
 `books/wherecat/`, realistic wooden toys; `books/myday/`, a live toy town
 told in step pages; `books/castle/`, a painted pop-up cut from paintings);
-other new looks: `books/alphabet/` (a linocut A-Z on the pair layout) and
-`books/detective/` (a hidden-object table with a magnifying glass); three.js is vendored in `assets/vendor/three/` (MIT) so it
-works offline.
+other new looks: `books/alphabet/` (a linocut A-Z on the pair layout),
+`books/detective/` (a hidden-object table with a magnifying glass),
+`books/questions/` (a felt board that asks questions),
+`books/carworks/` (a technical cutaway of a car) and `books/planet/`
+(Minicharts-style hand-drawn objects and charts); three.js is vendored in
+`assets/vendor/three/` (MIT) so it works offline.
+
+## Books on the shelf
+
+| Book | Folder | Look | Guide |
+|---|---|---|---|
+| Christmas Storybook | `xmas` | layered SVG characters | `svg-character-authoring.md` |
+| Race Day | `race` | layered SVG scene | `svg-character-authoring.md` |
+| A Day on the Reef | `reef` | layered SVG scene | `svg-character-authoring.md` |
+| Dinosaurs | `dino` | layered SVG, to scale | `svg-character-authoring.md` |
+| A Fox's Year | `seasons` | realistic layered SVG | `svg-character-authoring.md` |
+| Our Solar System | `space` | real rendered spheres | `real-sphere-books.md` |
+| Trains Through Time, Cars and Trucks, Up in the Air, Boats and Ships, Motorbikes and More, A Day at the Beach | `trains`, `cars`, `aircraft`, `ships`, `motorcycles`, `beach` | photo cut-outs | `photo-cutout-books.md` |
+| Bunny Day, Owl Night | `daynight` | day / night slider | `slider-books.md` |
+| Up, Up Over Harbor City | `city` | one live three.js world | `one-world-books.md` |
+| Up We Go | `upwego` | embroidery | `embroidery-books.md` |
+| How Things Work at Home | `athome` | morphing clay | `clay-books.md` |
+| The Ant and the Crumb | `anthill` | clay world | `clay-world-books.md` |
+| The Long Way Home, Number Cube Land | `longway`, `numberland` | toy cubes | `cube-world-books.md` |
+| How a Lighthouse Works | `lighthouse` | coloured pencil | `pencil-books.md` |
+| Where Does Rain Come From? | `rain` | child's crayon | `crayon-books.md` |
+| Where Is the Cat? | `wherecat` | wooden toys | `wooden-toy-books.md` |
+| My Day | `myday` | live toy town | `town-step-books.md` |
+| A Day at the Castle | `castle` | painted pop-up | `painted-popup-books.md` |
+| Fruits and Vegetables Alphabet | `alphabet` | linocut | `linocut-books.md` |
+| The Little Detective | `detective` | hidden objects | `hidden-object-books.md` |
+| The Little Wizard's Lost Spellbook, The Toy Shop After Midnight | `spellbook`, `toyshop` | cut paper, toy shop (minigames) | `minigame-books.md` |
+| Who? What? Where? | `questions` | felt board | `felt-board-books.md` |
+| How a Car Works | `carworks` | technical cutaway | `cutaway-books.md` |
+| Taking Care of Our Planet | `planet` | Minicharts look | `minichart-books.md` |
+
+`books/preview/` is a local, git-ignored style preview, not on the shelf.
 A book can also use the **pop-up layout**: one wide scene over the whole spread
 with the caption at the bottom middle.
 
@@ -74,7 +108,8 @@ as pop-up cut-outs, see
 have their own guides in [`skills/`](skills/README.md): embroidery, clay
 (morphing objects, and a whole clay world with camera stops), toy-cube
 worlds, a live town told in step pages, realistic wooden toys, coloured
-pencil and crayon. Puzzle and choose-your-way
+pencil, crayon, felt-board questions, technical cutaways and the
+Minicharts look. Puzzle and choose-your-way
 books use the shared kit described in
 [`skills/minigame-books.md`](skills/minigame-books.md).
 

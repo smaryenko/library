@@ -409,5 +409,44 @@ window.STORIES = [
     theme: '#1e2820',
     hint: 'Drag the magnifying glass over the table, then tap the clue inside the glass \u00b7 the next page opens when you find it',
     backdrop: 'mountDetective' // books/detective/assets/js/backdrop.js (puzzles: assets/js/minigame.js)
+  },
+  {
+    id: 'questions',
+    category: 'non-fiction',
+    title: 'Who? What? Where?',
+    blurb: 'A felt board full of little scenes. Tap, and it asks a question: who, what, where, when, how, why?',
+    cover: 'books/questions/cover.svg',
+    favicon: 'books/questions/favicon.svg',
+    url: 'books/questions/',
+    accent: '#ffd23f',
+    theme: '#5f9e4f',
+    hint: 'Tap the picture for the next question \u00b7 tap the right half \u2192 next \u00b7 left half \u2192 back \u00b7 swipe to turn',
+    backdrop: 'mountQuestions' // books/questions/assets/js/backdrop.js
+  },
+  {
+    id: 'carworks',
+    category: 'non-fiction',
+    title: 'How a Car Works',
+    blurb: 'Look inside a car! Pistons, gears, wheels and brakes, and what makes it go.',
+    cover: 'books/carworks/cover.svg',
+    favicon: 'books/carworks/favicon.svg',
+    url: 'books/carworks/',
+    accent: '#ff8a6b',
+    theme: '#2a3038',
+    hint: 'Tap the picture to make it work \u00b7 tap the right half \u2192 next \u00b7 left half \u2192 back \u00b7 swipe to turn',
+    backdrop: 'mountCarworks' // books/carworks/assets/js/backdrop.js
+  },
+  {
+    id: 'planet',
+    category: 'non-fiction',
+    title: 'Taking Care of Our Planet',
+    blurb: 'Water, power, rubbish and plastic: little things you can do to look after the Earth.',
+    cover: 'books/planet/cover.svg',
+    favicon: 'books/planet/favicon.svg',
+    url: 'books/planet/',
+    accent: '#a0cab4',
+    theme: '#f8f3e9',
+    hint: 'Tap the picture \u00b7 tap the right half \u2192 next \u00b7 left half \u2192 back \u00b7 swipe to turn',
+    backdrop: 'mountPlanet' // books/planet/assets/js/backdrop.js
   }
 ];
