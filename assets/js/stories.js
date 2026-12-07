@@ -411,6 +411,19 @@ window.STORIES = [
     backdrop: 'mountDetective' // books/detective/assets/js/backdrop.js (puzzles: assets/js/minigame.js)
   },
   {
+    id: 'machines',
+    category: 'non-fiction',
+    title: 'Working Machines',
+    blurb: 'Diggers, loaders, cranes and forklifts: tap each real machine to put it to work!',
+    cover: 'books/machines/img/excavator.jpg',
+    favicon: 'books/machines/favicon.svg',
+    url: 'books/machines/',
+    accent: '#f2b51c',
+    theme: '#3a3a2a',
+    hint: 'Tap a machine to put it to work \u00b7 tap the right half \u2192 next \u00b7 left half \u2192 back \u00b7 swipe to turn',
+    backdrop: 'mountMachines' // books/machines/assets/js/backdrop.js
+  },
+  {
     id: 'questions',
     category: 'non-fiction',
     title: 'Who? What? Where?',

@@ -1,7 +1,7 @@
 # Book: cars — Cars and Trucks
-A non-fiction book in the style of `books/trains`: 33 real colour
+A non-fiction book in the style of `books/trains`: 26 real colour
 photos turned into pop-up cut-outs (`skills/photo-cutout-books.md`), in
-parts: Cars for every day; Helpers on the road; Big workers; Fast and fun. No intro or ending page; each part's first page says
+parts: Cars for every day; Helpers on the road; Big trucks; Fast and fun. No intro or ending page; each part's first page says
 what the part is about, and the last page asks "where next?".
 ## Contents
 ```
@@ -33,3 +33,7 @@ animation kinds: drive, siren, dig, fly, hover, launch, sail, speed, still).
   without credits by the owner's choice; see the vehicle-photos exception in
   `skills/asset-licensing.md`.
 - No music.
+
+- (2026-12-07) The working machines (excavator, bulldozer, concrete mixer,
+  mobile crane, mining dump truck, tractor, combine harvester) moved to
+  `books/machines/` with their photos and cuts.

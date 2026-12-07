@@ -1,6 +1,6 @@
 // CARS AND TRUCKS: the page roster.
 //
-// 33 real photos turned into pop-up cut-outs (same style as
+// 26 real photos turned into pop-up cut-outs (same style as
 // books/trains), in parts: Cars for every day; Helpers on the road; Big workers; Fast and fun.
 // Each page: img/<img>.jpg, its cut polygon (assets/js/cuts.js) and a tap
 // animation kind (assets/js/photo-vehicles.js: drive, siren, dig, fly, hover,
@@ -33,16 +33,9 @@
     { title: "School Bus", body: "Every morning the yellow school bus picks children up and takes them to school.", build: V("school_bus", "drive", -1) },
     { title: "Double-Decker Bus", body: "This bus has two floors! Sit upstairs at the front for the best view of London.", build: V("double_decker_bus", "drive", 1) },
     { title: "Ice Cream Truck", body: "Listen for the jingle! The ice cream truck brings cold treats on a hot day.", build: V("ice_cream_truck", "drive", -1) },
-    // Big workers
-    { title: "Lorry", body: "Big jobs need big trucks. A lorry pulls a long trailer full of goods across the country.", build: V("lorry", "drive", -1) },
+    // Big trucks (diggers and other working machines: books/machines)
+    { title: "Lorry", body: "A lorry pulls a long trailer full of goods across the country.", build: V("lorry", "drive", -1) },
     { title: "Car Transporter", body: "A car transporter carries cars on two decks, from the factory to the shops.", build: V("car_transporter", "drive", -1) },
-    { title: "Concrete Mixer", body: "The big drum turns round and round so the concrete stays soft until it is poured.", build: V("concrete_mixer", "drive", 1) },
-    { title: "Mobile Crane", body: "A mobile crane drives to the building site, then stretches out its long arm to lift.", build: V("mobile_crane", "drive", -1) },
-    { title: "Excavator", body: "The excavator digs deep holes with its big bucket. Scoop, lift, dump!", build: V("excavator", "dig", 1) },
-    { title: "Bulldozer", body: "The bulldozer pushes huge piles of earth with its wide blade.", build: V("bulldozer", "dig", -1) },
-    { title: "Mining Dump Truck", body: "This dump truck is as big as a house! Its tyres are taller than a grown-up.", build: V("mining_dump_truck", "drive", -1) },
-    { title: "Tractor", body: "On the farm, the tractor pulls, pushes and lifts all day long.", build: V("tractor", "dig", -1) },
-    { title: "Combine Harvester", body: "The combine harvester cuts the golden wheat and keeps the grain inside.", build: V("harvester", "dig", 1) },
     // Fast and fun
     { title: "Go-Kart", body: "Now for some fun! A go-kart is small and low, and it zooms around the track.", build: V("go_kart", "drive", 1) },
     { title: "Racing Car", body: "A Formula 1 car is one of the fastest cars in the world. Vroom!", build: V("f1", "drive", 1) },

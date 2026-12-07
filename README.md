@@ -27,7 +27,7 @@ other new looks: `books/alphabet/` (a linocut A-Z on the pair layout),
 | Dinosaurs | `dino` | layered SVG, to scale | `svg-character-authoring.md` |
 | A Fox's Year | `seasons` | realistic layered SVG | `svg-character-authoring.md` |
 | Our Solar System | `space` | real rendered spheres | `real-sphere-books.md` |
-| Trains Through Time, Cars and Trucks, Up in the Air, Boats and Ships, Motorbikes and More, A Day at the Beach | `trains`, `cars`, `aircraft`, `ships`, `motorcycles`, `beach` | photo cut-outs | `photo-cutout-books.md` |
+| Trains Through Time, Cars and Trucks, Working Machines, Up in the Air, Boats and Ships, Motorbikes and More, A Day at the Beach | `trains`, `cars`, `machines`, `aircraft`, `ships`, `motorcycles`, `beach` | photo cut-outs | `photo-cutout-books.md` |
 | Bunny Day, Owl Night | `daynight` | day / night slider | `slider-books.md` |
 | Up, Up Over Harbor City | `city` | one live three.js world | `one-world-books.md` |
 | Up We Go | `upwego` | embroidery | `embroidery-books.md` |
