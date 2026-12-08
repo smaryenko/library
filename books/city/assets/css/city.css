@@ -1,0 +1,10 @@
+/* Harbor City only: the caption box sits 150px lower on desktop and tablet
+   (tuned with #debug "Text box Y"). Phones keep the shared placement. */
+.obj-slot.is-caption { translate: 0 150px; }
+/* desktop only (not tablet portrait / phones): a 600px-wide caption box */
+@media (min-width: 801px) and (min-aspect-ratio: 3 / 4) and (min-height: 521px) {
+  .book-stage .obj-slot.is-caption.is-scene { width: 600px !important; max-width: none; }
+}
+@media (max-width: 599px), (orientation: landscape) and (max-height: 520px) {
+  .obj-slot.is-caption { translate: none; }
+}

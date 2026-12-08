@@ -128,6 +128,18 @@
     // 5) offline: register the site-wide service worker (sw.js at the shelf
     // root) and ask it to cache the library shell plus this book's files.
     wireOffline(entry);
+    // 6) #debug on the URL: the shared layout-slider panel (assets/js/debug.js)
+    wireDebug();
+  }
+  function wireDebug() {
+    function load() {
+      if (!/debug/.test(window.location.hash) || window.__bookDebug) return;
+      var s = document.createElement('script');
+      s.src = fromShelfRoot('assets/js/debug.js?v=3');
+      document.body.appendChild(s);
+    }
+    load();
+    window.addEventListener('hashchange', load);
   }
 
   // The book id comes from the folder (books/<id>/), so a page not in the

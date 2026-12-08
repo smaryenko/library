@@ -149,6 +149,17 @@ images and cover sources are not cached (offline the music is off). The file lis
 `node tools/build-offline.js`: re-run it when files are added, removed or
 renamed. Service workers need `http(s)://` or `localhost`, not `file://`.
 
+**Debug panel:** add `#debug` to any book URL (`books/cars/#debug`) and
+`boot.js` loads `assets/js/debug.js`: sliders for book width, height,
+vertical offset, tilt, perspective, title/text size and line height, plus
+caption and alphabet-pair text, the page picture (size, X, Y) and the text box (X, Y, width; page text, captions, daynight's `.dn-texts`) where the book has them. Values are kept per
+book in localStorage; "Copy CSS" copies the overrides, "Reset" clears them.
+
+**Main favicon (AI):** `tools/gen-favicon.py` asks the OpenAI Images API
+(`OPENAI_API_KEY`) for realistic-style icon candidates into
+`tools/favicon-out/`, then `--pick <png> --apply` writes the PNG icons and
+points `index.html` / `manifest.webmanifest` at them.
+
 Each spread shows one picture on one page and its text on the other; the
 image/text side alternates as you turn. Text-only spreads are optional.
 

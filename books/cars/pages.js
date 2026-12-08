@@ -1,6 +1,6 @@
 // CARS AND TRUCKS: the page roster.
 //
-// 26 real photos turned into pop-up cut-outs (same style as
+// 27 real photos turned into pop-up cut-outs (same style as
 // books/trains), in parts: Cars for every day; Helpers on the road; Big workers; Fast and fun.
 // Each page: img/<img>.jpg, its cut polygon (assets/js/cuts.js) and a tap
 // animation kind (assets/js/photo-vehicles.js: drive, siren, dig, fly, hover,
@@ -32,6 +32,7 @@
     { title: "Garbage Truck", body: "The garbage truck lifts the bins, tips them in, and squashes the rubbish flat.", build: V("garbage_truck", "drive", 1) },
     { title: "School Bus", body: "Every morning the yellow school bus picks children up and takes them to school.", build: V("school_bus", "drive", -1) },
     { title: "Double-Decker Bus", body: "This bus has two floors! Sit upstairs at the front for the best view of London.", build: V("double_decker_bus", "drive", 1) },
+    { title: "Safari Bus", body: "On a safari bus you ride right up to the giraffes. Look, one wants to say hello!", build: V("safari_bus", "drive", 1) },
     { title: "Ice Cream Truck", body: "Listen for the jingle! The ice cream truck brings cold treats on a hot day.", build: V("ice_cream_truck", "drive", -1) },
     // Big trucks (diggers and other working machines: books/machines)
     { title: "Lorry", body: "A lorry pulls a long trailer full of goods across the country.", build: V("lorry", "drive", -1) },

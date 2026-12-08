@@ -1,5 +1,5 @@
 # Book: cars — Cars and Trucks
-A non-fiction book in the style of `books/trains`: 26 real colour
+A non-fiction book in the style of `books/trains`: 27 real colour
 photos turned into pop-up cut-outs (`skills/photo-cutout-books.md`), in
 parts: Cars for every day; Helpers on the road; Big trucks; Fast and fun. No intro or ending page; each part's first page says
 what the part is about, and the last page asks "where next?".

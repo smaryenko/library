@@ -75,11 +75,13 @@ canvas.snow {
 .book-stage {
   /* a longer perspective distance flares the near (bottom) edge less, so the
      book itself can be wider without its near corners running off screen */
-  perspective: 3000px;
+  perspective: 2350px;
   perspective-origin: 50% 42%;
-  /* wide spread: more room for each page's picture */
-  width: 88vw;
-  height: min(88vh, 800px);
+  /* wide spread: more room for each page's picture (sizes, tilt and text
+     were tuned with the #debug panel; storybook.js centreStage then centres
+     the drawn book in the viewport) */
+  width: 92vw;
+  height: 80vh;
   /* sit a little above centre: the tilted book's far edge leaves empty space
      at the top, the nav bar needs a bit at the bottom */
   margin-top: -14vh;
@@ -96,7 +98,7 @@ canvas.snow {
   position: absolute;
   inset: 0;
   transform-style: preserve-3d;
-  transform: rotateX(48deg);   /* less tilt: pages keep visible depth */
+  transform: rotateX(40deg);   /* less tilt: pages keep visible depth */
   transition: transform .12s ease-out;
 }
 /* Page "bow": how light falls across one page from the spine (0%) to its
@@ -109,8 +111,8 @@ canvas.snow {
     rgba(255,255,255,0) 14%, rgba(255,255,255,.22) 30%,
     rgba(255,255,255,0) 55%, rgba(70,45,15,0) 85%, rgba(70,45,15,.10) 100%;
 }
-.book.bump-r { transform: rotateX(48deg) translateX(10px); }
-.book.bump-l { transform: rotateX(48deg) translateX(-10px); }
+.book.bump-r { transform: rotateX(40deg) translateX(10px); }
+.book.bump-l { transform: rotateX(40deg) translateX(-10px); }
 
 /* Two-page spread: the flat open pages. The paper itself keeps its rounded
    corners, but we DON'T clip here so raised objects can overflow the frame. */
@@ -310,7 +312,7 @@ canvas.snow {
 }
 .title-line {
   font-weight: 800;
-  font-size: clamp(34px, 6vw, 72px);
+  font-size: clamp(34px, 6vw, 69px);
   letter-spacing: .5px;
   color: #b23b2e;
   text-shadow: 0 2px 0 rgba(0,0,0,.08);
@@ -318,7 +320,8 @@ canvas.snow {
 }
 .body-line {
   margin-top: .35em;
-  font-size: clamp(16px, 2.4vw, 26px);
+  font-size: clamp(16px, 2.7vw, 31px);
+  line-height: 1.6;
   color: #5a4632;
 }
 /* inline key-word highlight: the title's red + bold, but inline (same size as
@@ -686,15 +689,15 @@ canvas.snow {
        viewport, so the text sits mid-page like desktop without clipping.
        Taller on phones so the open spread fills more of the screen. */
     width: 98vw;
-    height: min(72vh, 640px);
+    height: 76vh;
     perspective: 2200px;
     perspective-origin: 50% 50%;
   }
 
   /* more tilt so the book lies flatter on the table */
-  .book { transform: rotateX(66deg); }
-  .book.bump-r { transform: rotateX(66deg) translateX(10px); }
-  .book.bump-l { transform: rotateX(66deg) translateX(-10px); }
+  .book { transform: rotateX(64deg); }
+  .book.bump-r { transform: rotateX(64deg) translateX(10px); }
+  .book.bump-l { transform: rotateX(64deg) translateX(-10px); }
 
   /* moon moves to the top where it's clear of the book, and stays on-screen */
   .winter-bg .moon {
@@ -713,8 +716,8 @@ canvas.snow {
   .obj-slot.is-text.left  { left: 25%; }
   .obj-slot.is-text { width: 46%; max-width: 44vw; }
   .obj-slot.is-text .text-block { width: 100%; }
-  .title-line { font-size: clamp(26px, 7.2vw, 44px); }
-  .body-line  { font-size: clamp(15px, 4vw, 22px); line-height: 1.25; }
+  .title-line { font-size: 27px; }
+  .body-line  { font-size: 16px; line-height: 1.25; }
 
   /* Bottom controls: the long keyboard hint is desktop-oriented and collides
      with the nav bar on a phone — hide it (the on-screen buttons cover it). */
@@ -737,6 +740,15 @@ canvas.snow {
   }
 }
 
+/* ---- Tablet portrait: tall but wide enough for a bigger, flatter book ---- */
+@media (max-aspect-ratio: 3 / 4) and (min-width: 600px) {
+  .book-stage { width: 92vw; height: 81vh; perspective: 3850px; }
+  .book        { transform: rotateX(61deg); }
+  .book.bump-r { transform: rotateX(61deg) translateX(10px); }
+  .book.bump-l { transform: rotateX(61deg) translateX(-10px); }
+  .title-line { font-size: 44px; }
+  .body-line  { font-size: 22px; }
+}
 /* ---- Reduced motion ----------------------------------------------------
    Honour the OS "reduce motion" preference. We keep the book readable and
    still swap pages, but drop the large/animated movement: the leaf-flip
@@ -892,7 +904,7 @@ canvas.snow {
    controls stand in a vertical column on the left, and text is smaller. */
 @media (orientation: landscape) and (max-height: 520px) {
   .book-stage {
-    width: calc(100vw - 150px);
+    width: 80vw;
     height: 100vh;
     height: 100dvh;
     margin: 0 0 0 64px;          /* room for the control column on the left */
@@ -904,9 +916,9 @@ canvas.snow {
     perspective: 3000px;
     perspective-origin: 50% 40%;
   }
-  .book        { transform: rotateX(38deg); }
-  .book.bump-r { transform: rotateX(38deg) translateX(10px); }
-  .book.bump-l { transform: rotateX(38deg) translateX(-10px); }
+  .book        { transform: rotateX(56deg); }
+  .book.bump-r { transform: rotateX(56deg) translateX(10px); }
+  .book.bump-l { transform: rotateX(56deg) translateX(-10px); }
   .page-nav {
     left: max(12px, env(safe-area-inset-left, 0px));
     top: 50%;
@@ -927,8 +939,8 @@ canvas.snow {
   .hint { display: none; }
 
   /* page text (regular books) */
-  .title-line { font-size: clamp(18px, 7vh, 30px); }
-  .body-line  { font-size: clamp(12px, 4vh, 17px); line-height: 1.25; }
+  .title-line { font-size: 30px; }
+  .body-line  { font-size: 18px; line-height: 1.25; }
 
   /* captions (pop-up and live 3D scene books, e.g. city) */
   .obj-slot.is-caption .title-line { font-size: clamp(13px, 4.4vh, 18px); }

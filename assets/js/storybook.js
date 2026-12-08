@@ -637,7 +637,9 @@
   function centreStage() {
     const stage = bookEl && bookEl.parentNode;
     if (!stage || stage.closest('.mg-book')) return;   // minigame books lay out their own caption
-    if (!PHONE_LANDSCAPE.matches) { stage.style.top = ''; return; }
+    // Every layout: shift the stage so the DRAWN (tilted) book sits centred
+    // between the top of the screen and the bottom nav bar (phone landscape:
+    // the nav is a side column, so the full height).
     stage.style.top = '0px';
     const rects = [bookEl, bookEl.querySelector('.cover'),
       ...stage.querySelectorAll('.obj-slot.is-caption .text-block')]
@@ -645,7 +647,12 @@
     if (!rects.length) return;
     const top = Math.min(...rects.map(r => r.top));
     const bottom = Math.max(...rects.map(r => r.bottom));
-    const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+    let vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+    const nav = !PHONE_LANDSCAPE.matches && document.querySelector('.page-nav');
+    if (nav) {
+      const nt = nav.getBoundingClientRect().top;
+      if (nt > vh / 2 && nt < vh) vh = nt - 8;
+    }
     stage.style.top = Math.round(vh / 2 - (top + bottom) / 2) + 'px';
   }
   PHONE_LANDSCAPE.addEventListener('change', centreStage);
