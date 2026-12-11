@@ -439,14 +439,23 @@
       });
       return saveBtn;
     }
-    // Short labels: the pill has one fixed width (shelf.css) for every state,
-    // so it never jumps; the long wording goes to aria-label.
-    //   idle   'Save offline · 11.3 MB'   saving 'Saving 42%' (+ fill bar)
-    //   done   '✓ Saved offline'          failed 'Retry saving'
-    function label(text, done, aria, pct) {
+    // A round icon button (same size as the ‹ › buttons): download arrow when
+    // idle, a progress ring while saving, a check when done, a retry arrow
+    // after a failed run. The wording (with the size) goes to aria-label/title.
+    const ICONS = {
+      save: '<path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/>',
+      done: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+      retry: '<path d="M19 12a7 7 0 1 1-2.05-4.95M19 4v4h-4"/>',
+    };
+    function label(text, done, aria, pct, icon) {
       if (!saveBtn) return;
-      saveBtn.textContent = text;
+      icon = icon || (done ? 'done' : 'save');
+      saveBtn.dataset.state = done ? 'done' : pct != null ? 'saving' : icon;
+      saveBtn.innerHTML = pct != null
+        ? '<span class="pct">' + pct + '</span>'
+        : '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS[icon] + '</svg>';
       saveBtn.setAttribute('aria-label', aria || text);
+      saveBtn.title = aria || text;
       saveBtn.classList.toggle('is-done', !!done);
       saveBtn.classList.toggle('is-saving', pct != null);
       saveBtn.style.setProperty('--p', pct != null ? pct + '%' : '0%');
@@ -489,7 +498,7 @@
         // a status from an earlier, smaller run (this page's own shell
         // cache) can land mid-save: only a finished save-all counts
         else if (saving && !finished) return;
-        else if (saving) { saving = false; label('Retry saving', false, 'Some books could not be saved. Try again'); }
+        else if (saving) { saving = false; label('Retry saving', false, 'Some books could not be saved. Try again', null, 'retry'); }
         // only what is left to download (an older worker sends no `missing`)
         else idle(d.missing != null ? d.missing : d.bytes);
       }
@@ -631,7 +640,7 @@
     });
     const go = () => {
       sw.register('sw.js', { scope: './' }).then(() => {
-        if (button(0) && !saving && !allSaved && !saveBtn.textContent) idle(0);
+        if (button(0) && !saving && !allSaved && !saveBtn.dataset.state) idle(0);
       }, () => {});
       ask();
       refreshLocal();

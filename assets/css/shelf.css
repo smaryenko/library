@@ -415,46 +415,73 @@ body {
 }
 .story-card.has-offline .offline-dot { display: block; }
 .story-card.is-offline-ready .offline-dot { background: #30a46c; }
-/* "Save all books for offline" pill between the ‹ › buttons */
+/* "Save all books for offline": a round icon button between the ‹ › buttons,
+   the same size and glass look as they are. Saving shows the percent inside a
+   green ring that fills clockwise (--p from shelf.js). */
 .offline-save {
-  /* one fixed size for every state (save / saving N% / saved / retry), so
-     the pill and the ‹ › around it never shift; labels are kept short */
   box-sizing: border-box;
-  width: 192px;
-  height: 44px;
-  padding: 0 10px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
+  width: 54px;
+  height: 54px;
+  padding: 0;
   position: relative;
-  border-radius: 999px;
+  border-radius: 50%;
   border: 1px solid rgba(255, 255, 255, 0.2);
   background: linear-gradient(160deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.04));
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 10px 24px rgba(0, 0, 0, 0.35);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   color: #eef1f8;
-  font: 600 14px/1 'Nunito', system-ui, sans-serif;
-  white-space: nowrap;
+  font: 700 14px/1 'Nunito', system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  display: grid;
+  place-items: center;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition: background 150ms ease;
+  transition: background 150ms ease, transform 150ms ease;
+}
+.offline-save svg {
+  width: 46%; height: 46%;
+  fill: none; stroke: currentColor; stroke-width: 2.4;
+  stroke-linecap: round; stroke-linejoin: round;
 }
 .offline-save:hover { background: linear-gradient(160deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.08)); }
+.offline-save:active { transform: scale(0.93); }
 .offline-save:focus-visible { outline: 2px solid #eef1f8; outline-offset: 2px; }
-.offline-save.is-done { cursor: default; color: #9be3bd; background: rgba(48, 164, 108, 0.16); }
-/* saving: a green fill grows left to right under the label (--p from shelf.js) */
-.offline-save.is-saving {
-  cursor: progress;
-  background:
-    linear-gradient(90deg, rgba(48, 164, 108, 0.45) var(--p, 0%), transparent var(--p, 0%)),
-    linear-gradient(160deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.04));
+.offline-save.is-done { cursor: default; color: #9be3bd; background: rgba(48, 164, 108, 0.22); border-color: rgba(155, 227, 189, 0.5); }
+.offline-save.is-done:active { transform: none; }
+.offline-save.is-saving { cursor: progress; }
+.offline-save.is-saving::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: conic-gradient(#30a46c var(--p, 0%), rgba(255, 255, 255, 0.12) var(--p, 0%));
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
 }
-@media (max-width: 480px) { .offline-save { width: 166px; font-size: 12px; } }
+.offline-save .pct { position: relative; }
+.offline-save .pct::after { content: '%'; font-size: 0.7em; }
 @media (hover: none) and (min-width: 700px) and (min-height: 700px) {
   .story-card .offline-dot { width: 16px; height: 16px; top: 16px; left: 16px; }
-  .offline-save { width: 224px; height: 52px; font-size: 16px; }
+  .offline-save { width: 64px; height: 64px; font-size: 16px; }
+}
+/* Phone landscape: like inside a book, the controls leave the bottom and
+   stand in a vertical column on the left edge, so the cards get the height. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .carousel-controls {
+    position: fixed;
+    left: max(12px, env(safe-area-inset-left, 0px));
+    top: 50%;
+    transform: translateY(-50%);
+    margin: 0;
+    flex-direction: column;
+    gap: 10px;
+    z-index: 20;
+  }
+  .carousel-btn, .offline-save { width: 44px; height: 44px; font-size: 22px; }
+  .offline-save { font-size: 12px; }
+  .carousel-stage { height: calc(var(--card-h) * 1.15 + 20px); }
+  .carousel { --card-w: clamp(150px, min(24vw, calc(60dvh - 40px)), 380px); }
 }
 /* no blue tap flash / selection / focus ring on touch (no focus ring at all) */
 .carousel-btn,
