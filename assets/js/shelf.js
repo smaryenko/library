@@ -439,8 +439,9 @@
       });
       return saveBtn;
     }
-    // A round icon button (same size as the ‹ › buttons): download arrow when
-    // idle, a progress ring while saving, a check when done, a retry arrow
+    // Text pill ('Save offline · 11 MB', 'Saving 42%', '✓ Saved offline',
+    // 'Retry saving'); in phone landscape a round icon button instead: download
+    // arrow when idle, a progress ring while saving, a check when done, a retry arrow
     // after a failed run. The wording (with the size) goes to aria-label/title.
     const ICONS = {
       save: '<path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/>',
@@ -451,9 +452,15 @@
       if (!saveBtn) return;
       icon = icon || (done ? 'done' : 'save');
       saveBtn.dataset.state = done ? 'done' : pct != null ? 'saving' : icon;
-      saveBtn.innerHTML = pct != null
-        ? '<span class="pct">' + pct + '</span>'
-        : '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS[icon] + '</svg>';
+      // both forms are rendered; shelf.css shows the text pill by default and
+      // the round icon only in phone landscape
+      const txt = document.createElement('span');
+      txt.className = 'txt';
+      txt.textContent = text;
+      saveBtn.innerHTML = (pct != null
+        ? '<span class="pct" aria-hidden="true">' + pct + '</span>'
+        : '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS[icon] + '</svg>');
+      saveBtn.appendChild(txt);
       saveBtn.setAttribute('aria-label', aria || text);
       saveBtn.title = aria || text;
       saveBtn.classList.toggle('is-done', !!done);
