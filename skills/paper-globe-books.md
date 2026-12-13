@@ -85,7 +85,12 @@ place. Reference: `books/aroundworld/` ("Around the World").
 - Walkers face the way they walk: pictures face right unless listed in
   `FACING_LEFT` (read on enlarged crops of the cut pieces).
 - Ground: places sit two place widths apart (`STEP` = 4 `PSI0`), so a turn
-  rolls a big part of the globe. It takes `TURN_T` 4.2 s. Each place has one
+  rolls a big part of the globe. It takes `TURN_T` 3 s. A turn starts on
+  the click, not when the art has loaded. A click during a turn carries on
+  from where the globe is (`CHAIN_T` 1.6 s, ease-out, so no snap and no slow
+  start). Three slots keep the place behind visible while it rolls away. Two
+  places ahead in the direction of travel are preloaded. Each newer place
+  pushes the older grounds one polygon-offset step further under (`back`). Each place has one
   wide mirrored ground mesh. During a turn the old one is solid, and the new
   one is drawn over it (polygon offset). The new one fades out (vertex alpha)
   towards the old place over the gap between the two cores, a soft

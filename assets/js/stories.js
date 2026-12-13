@@ -514,6 +514,7 @@ window.STORIES = [
     url: 'books/rocketcat/',
     accent: '#ffe27a',
     theme: '#24366e',
-    hint: 'Space, Enter or a tap read the comic panel by panel \u00b7 the arrow turns the page'
+    hint: 'Space, Enter or a tap read the comic panel by panel \u00b7 the arrow turns the page',
+    backdrop: 'mountRocketcat' // books/rocketcat/assets/js/backdrop.js
   }
 ];

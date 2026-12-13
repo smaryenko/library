@@ -44,7 +44,8 @@ const FIT_HALF_W = 31, FIT_HALF_H = 19;
 const LOWER = 0.12;                  // the whole scene sits this much lower on the screen
 const LEAN = 0.30;                   // cards lean back a little
 const FOLD_T = 0.85, RISE_SPREAD = 1.7, LAND_FOLD_T = 1.6;
-const TURN_T = 4.2, NEXT_RISE_AT = 0.55;
+// a turn takes TURN_T; a click during a turn carries on from there in CHAIN_T
+const TURN_T = 3.0, CHAIN_T = 1.6, NEXT_RISE_AT = 0.5;
 // pieces are pulled apart: on screen a piece may cover another by at most this share of the
 // smaller one (first try, then a looser second try); nothing may overlap the landmark at all
 const OVERLAP = 0.08, OVERLAP_LOOSE = 0.25, PLANT_OVERLAP = 0.3;
@@ -307,7 +308,7 @@ function makeGlobe(renderer) {
   const mirrorT = t => { t = ((t % 2) + 2) % 2; return t > 1 ? 2 - t : t; };
 
   // ---- the two place slots (the current one and the one turning in) ----
-  const slots = [0, 1].map(() => {
+  const slots = [0, 1, 2].map(() => {
     const group = new THREE.Group(); globe.add(group);
     return { group, ground: null, items: [], land: null, active: false, t: 0, pos: 0, place: null, mats: [], glows: [], fx: null };
   });
@@ -318,14 +319,17 @@ function makeGlobe(renderer) {
     const a = m.geometry.getAttribute('color');
     for (let i = 0; i < a.count; i++) a.setW(i, 1);
     a.needsUpdate = true;
-    Object.assign(m.material, { transparent: false, polygonOffsetFactor: 1, polygonOffsetUnits: 2 });
+    // back: how many newer places are up (each pushes this ground one step further under, so
+    // two older grounds that overlap never z-fight)
+    const back = s.back || 0;
+    Object.assign(m.material, { transparent: false, polygonOffsetFactor: 1 + back, polygonOffsetUnits: 2 + 2 * back });
     m.material.needsUpdate = true;
   }
 
   function clearSlot(s) {
     [s.ground, s.ext].forEach(m => { if (m) { m.geometry.dispose(); m.material.dispose(); } });
     while (s.group.children.length) s.group.remove(s.group.children[0]);
-    s.items = []; s.land = null; s.active = false; s.mats = []; s.glows = []; s.fx = null; s.ground = null; s.ext = null; s.place = null; s.gen = (s.gen || 0) + 1;
+    s.items = []; s.land = null; s.active = false; s.mats = []; s.glows = []; s.fx = null; s.ground = null; s.ext = null; s.place = null; s.back = 0; s.gen = (s.gen || 0) + 1;
   }
 
   async function makeCard(spec, hu, flip) {
@@ -364,14 +368,18 @@ function makeGlobe(renderer) {
     const texD = HALF_W * 2 * gr.h / gr.w, turnG = !!place.groundTurn;
     // the old place's ground (if one is up) goes solid and under; this one fades in over it
     // towards the old place (how: +1 onward, -1 back; the old place lies at local psi -how * STEP)
-    slots.forEach(o => { if (o !== s && o.active) solidify(o); });
-    const fadeDir = how ? -how : 0;
+    // (with quick clicks a place may finish loading after a newer one: it then goes under it,
+    // solid, by how far behind it is; only the newest place fades over the others)
+    const newest = !how || s.pos === nowPos();    // (populate's own `pos` argument shadows the current one)
+    if (newest) slots.forEach(o => { if (o !== s && o.active) { o.back = (o.back || 0) + 1; solidify(o); } });
+    const fadeDir = how && newest ? -how : 0;
     const gmat = new THREE.MeshBasicMaterial({ map: gtex, toneMapped: false, vertexColors: true, transparent: !!fadeDir,
       polygonOffset: true, polygonOffsetFactor: fadeDir ? -1 : 1, polygonOffsetUnits: fadeDir ? -2 : 2 });
     s.ground = new THREE.Mesh(groundGeometry(mirror, texD, GROUND_SPAN, turnG, fadeDir), gmat);
     s.ground.renderOrder = -5;                  // first of the see-through things, under every card
     s.group.add(s.ground); s.mats.push({ m: gmat, k: 1 });
-    if (fadeDir && !turn) solidify(s);           // the turn already ended while this loaded
+    if (!newest) { s.back = Math.abs(nowPos() - s.pos); solidify(s); }
+    else if (fadeDir && !turn) solidify(s);      // the turn already ended while this loaded
     // what the print shows at a spot (w water, p path, g ground). The class map's row 0 is the
     // TOP of the print, and a texture's v = 0 is its BOTTOM (flipY): read the map the same way
     // the ground is drawn (this was upside down, so boats and bridges missed the water).
@@ -730,24 +738,41 @@ function makeGlobe(renderer) {
   // ---- state ----
   let t = 0, cur = null, curSection = 0, turn = null, amb = 0, dirty = true, tx = 0, ty = 0, globeRot = 0, pos = 0;
   const live = () => slots.find(s => s.active && s.pos === pos) || null;
+  const nowPos = () => pos;
 
+  // A turn starts AT ONCE on the click (it used to wait for the place's art to load, and a
+  // click during a turn snapped the globe to the end of it: quick clicks jumped and stalled).
+  // A click during a turn carries on from where the globe is, a shorter turn that starts at
+  // speed (CHAIN_T, ease-out); a third slot keeps the place behind visible while it rolls away.
   async function arrive(section, how) {
     const place = placeOf(section);
-    await loadPlace(place);
-    // preload the neighbours
-    [section + 1, section - 1].forEach(k => loadPlace(placeOf(k)));
     if (how === 'snap') {
+      await loadPlace(place);
+      [section + 1, section - 1].forEach(k => loadPlace(placeOf(k)));
       slots.forEach(clearSlot);
       populate(slots[0], place, pos);
       globe.rotation.z = globeRot = pos * STEP;
       return;
     }
     const from = pos; pos += how;          // one place onward or back
-    const free = slots.find(s => !s.active || s.pos !== from) || slots[1];
-    const gen0 = (free.gen || 0) + 1;
-    populate(free, place, pos, how).then(() => { if (free.gen === gen0 && free.t > -100) free.t = -TURN_T * NEXT_RISE_AT * Math.max(0, 1 - (turn ? turn.t / TURN_T : 1)); });
-    turn = { t: 0, from: globeRot, to: pos * STEP, old: from };
+    const mine = pos;
+    // the slot to use: a free one, else the place furthest from here (rolled out of sight)
+    const free = slots.find(s => !s.active) || slots.filter(s => s.pos !== from).sort((a, b) => Math.abs(b.pos - mine) - Math.abs(a.pos - mine))[0];
+    clearSlot(free); free.active = true; free.pos = mine; free.t = -9999;   // claimed (no other click takes it)
+    turn = turn
+      ? { t: 0, from: globeRot, to: mine * STEP, dur: CHAIN_T, chain: true }
+      : { t: 0, from: globeRot, to: mine * STEP, dur: TURN_T, chain: false };
     night.to = 0;                          // every place arrives in daylight
+    // the art: two places ahead in the way we go are loaded while this one turns in
+    [section + how, section + 2 * how, section - how].forEach(k => loadPlace(placeOf(k)));
+    await loadPlace(place);
+    if (!free.active || free.pos !== mine) return;          // the slot went to a later click
+    const gen0 = (free.gen || 0) + 1;
+    populate(free, place, mine, how).then(() => {
+      if (free.gen !== gen0 || free.t <= -100) return;
+      // the pieces stand up once the turn is past NEXT_RISE_AT (at once if it is over)
+      free.t = turn && pos === mine ? -Math.max(0, turn.dur * NEXT_RISE_AT - turn.t) : -0.05;
+    });
   }
 
   function setNight(n) {
@@ -772,12 +797,13 @@ function makeGlobe(renderer) {
     camera.updateMatrixWorld();
     if (turn) {
       turn.t += dt; moving = true;
-      globeRot = lerp(turn.from, turn.to, ease(turn.t / TURN_T));
+      const k = clamp(turn.t / turn.dur, 0, 1);
+      globeRot = lerp(turn.from, turn.to, turn.chain ? 1 - Math.pow(1 - k, 3) : ease(k));
       globe.rotation.z = globeRot;
-      if (turn.t >= TURN_T) {
+      if (turn.t >= turn.dur) {
         globe.rotation.z = globeRot = turn.to;
         slots.forEach(s => { if (s.active && s.pos !== pos) clearSlot(s); });
-        solidify(live());
+        const L = live(); if (L) { L.back = 0; solidify(L); }
         turn = null;
       }
     }
@@ -838,7 +864,6 @@ function makeGlobe(renderer) {
     if (d === 0) return;
     const dir = d <= N / 2 ? 1 : -1;
     curSection = section;
-    if (turn) { globe.rotation.z = globeRot = turn.to; slots.forEach(s => { if (s.active && s.pos !== pos) clearSlot(s); }); solidify(live()); turn = null; }
     arrive(section, dir);
   }
   // a tap: day <-> night

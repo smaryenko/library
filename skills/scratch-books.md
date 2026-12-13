@@ -56,3 +56,10 @@ that changes). Reference: `books/hiding/` ("Who Is Hiding?").
 - `tools/make-covers.py hiding` makes `cover.jpg`, `og.png` and
   `apple-touch-icon.png` from the picture pairs. Picture only, no title bar
   or lettering (see `book-authoring.md` §4).
+
+## Speed (iPad Safari)
+- The ragged scratch edge uses a ready-made noise image (`feImage`, made
+  once on a canvas), not a live `feTurbulence` over the whole picture.
+- The pulsing hint and the paint flakes sit in a separate overlay svg
+  (`.sc-over`, its own layer), so they don't redraw the masked, filtered
+  picture at every frame.

@@ -26,6 +26,7 @@ const LINE = 3.2, BORDER = 5;
 const SHADE = [6, 7];                   // cel shadow offset (light from the upper left)
 const DOT_OPACITY = 0.38, GRAIN = 0.16;
 const ZOOM_T = 700, DIM = 0.28, BLEED = 90;
+const ZOOM_EASE = 'cubic-bezier(.65,0,.35,1)';
 const C = {
   fur: '#f39a3d', furD: '#cf6f1c', stripe: '#a94f10', white: '#fff7ea', whiteD: '#e6d3bb',
   ear: '#f2a98f', nose: '#df6a5a', iris: '#9ccc3c', irisD: '#5f9a1c', mouth: '#6e1b12', tongue: '#e8665a',
@@ -481,9 +482,31 @@ function defs(u) {
     [2.4, 1.8, 1.2].map((r, i) => dot('dotsDusk' + i, C.duskDot, r, 7.5)).join('') +
     dot('dotsGrass', C.grassD, 1.6, 7) +
     `<radialGradient id="${u}-glow"><stop offset="0" stop-color="#fff6a0" stop-opacity="0.95"/><stop offset="1" stop-color="#fff6a0" stop-opacity="0"/></radialGradient>` +
-    `<filter id="${u}-grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3" result="n"/>` +
-    `<feColorMatrix in="n" type="matrix" values="0 0 0 0 0.45  0 0 0 0 0.38  0 0 0 0 0.28  0 0 0 ${GRAIN * 2.2} 0"/></filter>`;
+    // the paper grain: in the browser a small ready-made noise tile (an image pattern); a live
+    // feTurbulence filter blended over the whole page was recomputed on the CPU at every repaint
+    // (each panel animation), which made the book crawl on iPads. Node (covers) keeps the filter.
+    (GRAIN_TILE
+      ? `<pattern id="${u}-grainp" width="${GRAIN_PX}" height="${GRAIN_PX}" patternUnits="userSpaceOnUse"><image href="${GRAIN_TILE}" width="${GRAIN_PX}" height="${GRAIN_PX}"/></pattern>`
+      : `<filter id="${u}-grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3" result="n"/>` +
+        `<feColorMatrix in="n" type="matrix" values="0 0 0 0 0.45  0 0 0 0 0.38  0 0 0 0 0.28  0 0 0 ${GRAIN * 2.2} 0"/></filter>`);
 }
+// the grain tile (browser only): brown specks of the filter's colour and strength, plain alpha
+let GRAIN_TILE = null;
+const GRAIN_PX = 160;
+function makeGrainTile() {
+  if (GRAIN_TILE || typeof document === 'undefined') return;
+  try {
+    const c = document.createElement('canvas'); c.width = c.height = GRAIN_PX;
+    const x = c.getContext('2d'), img = x.createImageData(GRAIN_PX, GRAIN_PX), d = img.data, R = rng(3);
+    for (let i = 0; i < GRAIN_PX * GRAIN_PX; i++) {
+      const v = 0.5 + (R() + R() - 1) * 0.45;                 // like the fractal noise: mostly mid, some light / dark
+      d[i * 4] = 115; d[i * 4 + 1] = 97; d[i * 4 + 2] = 71; d[i * 4 + 3] = Math.round(255 * clamp01(v) * GRAIN * 2.2 * 0.85);
+    }
+    x.putImageData(img, 0, 0);
+    GRAIN_TILE = c.toDataURL('image/png');
+  } catch (e) { GRAIN_TILE = null; }
+}
+const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
 function pageSvg(u, layout, pageIndex, extraCss = '') {
   U = u; N = 0;
   const pg = PAGES[pageIndex], T = TEMPLATES[pg.template];
@@ -497,7 +520,9 @@ function pageSvg(u, layout, pageIndex, extraCss = '') {
     s += `<g class="cm-panel ${u}-panel" data-panel="${i}"><g clip-path="url(#${u}-pc${i})"><g transform="translate(${f1(tx)} ${f1(ty)}) scale(${k.toFixed(4)})">${b(u, T.design[i])}</g></g>` +
       `<polygon points="${P(frames[i])}" fill="none" stroke="${INK}" stroke-width="${BORDER}" stroke-linejoin="miter"/></g>`;
   });
-  s += `<rect width="${W}" height="${H}" filter="url(#${u}-grain)" style="mix-blend-mode:multiply" pointer-events="none"/>`;
+  s += GRAIN_TILE
+    ? `<rect width="${W}" height="${H}" fill="url(#${u}-grainp)" pointer-events="none"/>`
+    : `<rect width="${W}" height="${H}" filter="url(#${u}-grain)" style="mix-blend-mode:multiply" pointer-events="none"/>`;
   s += `<rect x="3" y="3" width="${W - 6}" height="${H - 6}" fill="none" stroke="${PAPER}" stroke-width="6"/>`;
   return s + '</svg>';
 }
@@ -554,6 +579,7 @@ root.COMIC = { INK, LINE, C, BLEED, TEMPLATES, PAGES, f1, P, id: k => id(k), rng
 // ---- the reader (browser only) ------------------------------------------------------------
 if (typeof document === 'undefined') return;
 let seq = 0, cur = null;
+makeGrainTile();                         // the paper grain as a ready-made tile (see defs)
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const pickLayout = () => (innerWidth < 820 && innerHeight > innerWidth) ? 'portrait' : 'landscape';
 function freeBox() {
@@ -579,8 +605,31 @@ function mount(ph) {
   live.setAttribute('aria-label', (pg.alt || 'A comic page.') + ' Tap or press Space to read it panel by panel.');
   document.body.appendChild(live);
   document.body.classList.add('cm-up');
-  let name = '', svg = null, panels = [], frames = null, size = null, step = -1, read = false, vb = [0, 0, 1, 1], raf = 0;
+  // the page's shadow: a plain box-shadow on a div behind the page (a filter: drop-shadow on the
+  // page itself was re-filtered at every animation frame, very slow on iPads)
+  const shade = document.createElement('div');
+  shade.className = 'cm-shade';
+  document.body.appendChild(shade);
+  let name = '', svg = null, panels = [], frames = null, size = null, step = -1, read = false, vb = [0, 0, 1, 1], raf = 0, anim = null, goal = null;
   const place = () => { const f = freeBox(); Object.assign(live.style, { top: f.top + 'px', left: f.left + 'px', right: f.right + 'px', bottom: f.bottom + 'px' }); };
+  // the shadow under what shows of the page when the view box v (fitted to the live box) is up
+  // It moves by a GPU transform from its old box to the new one (a transition on left / top /
+  // width / height repainted the big blurred shadow at every frame).
+  let shadeBox = null, shadeAnim = null;
+  const shadeTo = (v, move) => {
+    const r = live.getBoundingClientRect(); if (!r.width || !size) return;
+    const f = fit(v), k = r.width / f[2];
+    const x0 = Math.max(r.left, r.left + (0 - f[0]) * k), y0 = Math.max(r.top, r.top + (0 - f[1]) * k);
+    const x1 = Math.min(r.right, r.left + (size[0] - f[0]) * k), y1 = Math.min(r.bottom, r.top + (size[1] - f[1]) * k);
+    const nb = [x0, y0, Math.max(1, x1 - x0), Math.max(1, y1 - y0)], ob = shadeBox;
+    shadeBox = nb;
+    if (shadeAnim) { shadeAnim.cancel(); shadeAnim = null; }
+    Object.assign(shade.style, { left: nb[0] + 'px', top: nb[1] + 'px', width: nb[2] + 'px', height: nb[3] + 'px' });
+    if (move && ob && !REDUCED && shade.animate) {
+      const from = `translate(${f1(ob[0] - nb[0])}px, ${f1(ob[1] - nb[1])}px) scale(${(ob[2] / nb[2]).toFixed(4)}, ${(ob[3] / nb[3]).toFixed(4)})`;
+      shadeAnim = shade.animate([{ transform: from }, { transform: 'none' }], { duration: ZOOM_T, easing: ZOOM_EASE });
+    }
+  };
   const box = i => { if (i < 0) return [0, 0, size[0], size[1]]; const [x, y, w, h] = bbox(frames[i]); return [x - 14, y - 14, w + 28, h + 28]; };
   const fit = b => {
     const r = live.getBoundingClientRect(), a = (r.width || 1) / (r.height || 1);
@@ -589,30 +638,56 @@ function mount(ph) {
     return [x, y, w, h];
   };
   const setVB = v => { vb = v; svg.setAttribute('viewBox', v.map(f1).join(' ')); };
+  // end a zoom: the transform off and the target view box on, in the same task (one frame)
+  const stopZoom = () => {
+    if (!anim) return;
+    const a = anim; anim = null;
+    svg.style.transform = '';
+    if (goal) setVB(goal);
+    a.cancel();
+  };
   function render() {
     const n = pickLayout(); place();
-    if (n === name && svg) { setVB(step < 0 ? [0, 0, size[0], size[1]] : fit(box(step))); return; }
+    stopZoom();
+    if (n === name && svg) { setVB(step < 0 ? [0, 0, size[0], size[1]] : fit(box(step))); shadeTo(vb); return; }
     name = n; size = SIZES[n]; frames = n === 'portrait' ? TEMPLATES[pg.template].design : TEMPLATES[pg.template].land;
     live.innerHTML = pageSvg(u, n, pageIndex);
     svg = live.querySelector('svg'); panels = [...svg.querySelectorAll('.cm-panel')];
     live.classList.toggle('cm-reading', step >= 0);
     panels.forEach((p, i) => p.classList.toggle('cm-on', i === step));
     setVB(step < 0 ? [0, 0, size[0], size[1]] : fit(box(step)));
+    shadeTo(vb);
   }
+  // The zoom from one view box to the next. It used to set the viewBox at every frame, so the
+  // whole page was drawn again ~40 times per zoom (far too slow on an iPad). Now the page is
+  // drawn ONCE with a view box holding both boxes, the zoom itself is a GPU transform of that
+  // picture (Web Animations, composited), and at the end the target view box is set (drawn
+  // once more, sharp). A zoom in shows a little soft for its 0.7 s, then sharpens.
   function go(to) {
+    stopZoom();
     step = to;
-    const from = vb.slice(), target = step < 0 ? [0, 0, size[0], size[1]] : fit(box(step));
+    const from = fit(vb), target = step < 0 ? [0, 0, size[0], size[1]] : fit(box(step));
     live.classList.toggle('cm-reading', step >= 0);
     panels.forEach((p, i) => { p.classList.remove('cm-on'); if (i === step) { void live.offsetWidth; p.classList.add('cm-on'); } });
     cancelAnimationFrame(raf);
-    if (REDUCED) { setVB(target); return; }
-    const t0 = performance.now();
-    const tick = now => {
-      const k = Math.min(1, (now - t0) / ZOOM_T), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
-      setVB(from.map((v, j) => v + (target[j] - v) * e));
-      if (k < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
+    shadeTo(target, true);
+    const r = live.getBoundingClientRect();
+    if (REDUCED || !svg.animate || !r.width) { setVB(target); return; }
+    const to2 = fit(target);
+    const x0 = Math.min(from[0], to2[0]), y0 = Math.min(from[1], to2[1]);
+    const base = fit([x0, y0, Math.max(from[0] + from[2], to2[0] + to2[2]) - x0, Math.max(from[1] + from[3], to2[1] + to2[3]) - y0]);
+    const px = r.width / base[2];                             // screen px per view-box unit of the base
+    // the transform of the base picture that shows the box v (both fitted to the live box)
+    const T = v => { const s = base[2] / v[2]; return `translate(${f1(-(v[0] - base[0]) * px * s)}px, ${f1(-(v[1] - base[1]) * px * s)}px) scale(${s.toFixed(5)})`; };
+    // The blink: the view box went to `base` a frame before the animation's first transform
+    // was applied (the whole page flashed up small), and the page's GPU layer was made and
+    // dropped for every zoom. Now the start transform is set inline in the SAME task as the
+    // view box, and the svg stays on its own layer for good (will-change in the CSS).
+    svg.style.transform = T(from);
+    setVB(base);
+    goal = target;
+    anim = svg.animate([{ transform: T(from) }, { transform: T(to2) }], { duration: ZOOM_T, easing: ZOOM_EASE, fill: 'forwards' });
+    anim.onfinish = stopZoom;
   }
   // Space / Enter / a tap: whole page -> each panel -> the next one turns the page
   const turn = () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
@@ -636,17 +711,38 @@ function mount(ph) {
   window.addEventListener('picture-activate', onActivate);
   window.addEventListener('resize', render);
   render();
-  return { ph, destroy() { cancelAnimationFrame(raf); window.removeEventListener('picture-activate', onActivate); window.removeEventListener('resize', render); live.remove(); document.body.classList.remove('cm-up'); } };
+  return { ph, destroy() {
+    cancelAnimationFrame(raf); if (anim) anim.cancel(); if (shadeAnim) shadeAnim.cancel();
+    window.removeEventListener('picture-activate', onActivate); window.removeEventListener('resize', render);
+    live.remove(); shade.remove();
+    if (!cur) document.body.classList.remove('cm-up');
+  } };
 }
+// Page to page without a blink: the old page used to be removed the moment its placeholder
+// left the DOM, before the new one was mounted, so the engine's empty book showed for a frame
+// or two. Now the new page is mounted first and the old one removed two frames later (once
+// the new one has painted); with no comic placeholder at all (mid-turn) the old one stays up
+// for up to LOST_MS, then goes.
+const LOST_MS = 700;
+let lostTimer = 0;
+const later = fn => requestAnimationFrame(() => requestAnimationFrame(fn));
 new MutationObserver(() => {
   const ph = [...document.querySelectorAll('.obj-host .layer > svg[data-comic]')].find(s => !s.closest('.obj-prerender'));
-  if (cur && (!ph || ph !== cur.ph)) { cur.destroy(); cur = null; }
-  if (ph && !cur) cur = mount(ph);
+  if (cur && ph === cur.ph) { clearTimeout(lostTimer); lostTimer = 0; return; }
+  if (ph) {
+    clearTimeout(lostTimer); lostTimer = 0;
+    const old = cur;
+    cur = mount(ph);
+    if (old) later(() => old.destroy());
+    return;
+  }
+  if (cur && !lostTimer) lostTimer = setTimeout(() => { lostTimer = 0; const old = cur; cur = null; if (old) old.destroy(); }, LOST_MS);
 }).observe(document.documentElement, { childList: true, subtree: true });
 document.head.insertAdjacentHTML('beforeend', `<style>
 .cm-up .book,.cm-up .obj-slot.is-caption{visibility:hidden!important}
-.cm-live{position:fixed;z-index:11;pointer-events:auto;touch-action:none;outline:none;cursor:pointer;-webkit-user-select:none;user-select:none;filter:drop-shadow(0 6px 16px rgba(40,25,10,.4))}
-.cm-live svg{width:100%;height:100%;display:block}
+.cm-live{position:fixed;z-index:11;pointer-events:auto;touch-action:none;outline:none;cursor:pointer;-webkit-user-select:none;user-select:none;overflow:hidden}
+.cm-live svg{width:100%;height:100%;display:block;transform-origin:0 0;will-change:transform;backface-visibility:hidden}
+.cm-shade{position:fixed;z-index:10;pointer-events:none;box-shadow:0 6px 16px rgba(40,25,10,.4);transform-origin:0 0;will-change:transform}
 </style>`);
 root.buildComic = i => `<svg data-comic="${i}" viewBox="0 0 1400 860" data-fit="0 0 1400 860" xmlns="http://www.w3.org/2000/svg"><rect width="1400" height="860" fill="none"/></svg>`;
 })(typeof window !== 'undefined' ? window : globalThis);

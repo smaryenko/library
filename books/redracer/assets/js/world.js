@@ -209,17 +209,24 @@ function makeWorld(renderer) {
   })();
 
   // ---- instancing ----
+  // Moving parts (cars, figures, podium, cup, confetti, the flag) and still ones (the track and
+  // everything round it) get SEPARATE instanced meshes: one moving car used to mark the shared
+  // stud / brick meshes of the whole world dirty, so every frame of an action re-sent all their
+  // thousands of matrices to the GPU (slow on iPads). Now only the small moving meshes are re-sent.
+  flag.forEach(f => { f.p.dyn = true; });
   const groups = new Map();
   parts.forEach(p => p.slots.forEach(s => {
-    const k = s.geo.uuid + '|' + s.mat;
+    const k = s.geo.uuid + '|' + s.mat + '|' + (p.actor || p.dyn ? 'd' : 's');
     if (!groups.has(k)) groups.set(k, { geo: s.geo, mat: s.mat, slots: [] });
     groups.get(k).slots.push(s);
   }));
   const meshes = [], col = new THREE.Color();
-  groups.forEach(g => {
+  groups.forEach((g, key) => {
     const im = new THREE.InstancedMesh(g.geo, MATS[g.mat], g.slots.length);
     g.slots.forEach((s, i) => { s.im = im; s.idx = i; im.setColorAt(i, col.set(s.col)); });
     im.frustumCulled = false; im.castShadow = im.receiveShadow = true;
+    // the moving ones are rewritten often: tell the GPU driver so
+    if (key.endsWith('|d')) im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     scene.add(im); meshes.push(im);
   });
   const _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1);

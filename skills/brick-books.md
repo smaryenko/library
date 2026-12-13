@@ -68,3 +68,7 @@ three.js world, one hero vehicle followed from page to page. Reference:
 - Garages are 17 deep and 16 plates high, so a parked car fits inside. Walls
   stand on the floor plate, and the front fascia hangs just outside the side
   walls. Faces they share flicker.
+- Speed: moving parts (actors, the flag) and still parts get separate
+  InstancedMeshes, and the moving ones use `DynamicDrawUsage`. One moving
+  car used to make the world's shared stud and brick meshes re-upload all
+  their matrices at every frame.

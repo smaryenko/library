@@ -60,6 +60,33 @@ function hintSvg(x, y, k) {
     `<g class="sc-finger"><circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(15 * k)}" fill="#fff" stroke="rgba(20,14,8,0.75)" stroke-width="${f1(4 * k)}"/></g>`;
 }
 
+// a smooth noise picture for the ragged edge (R, G = the displacement), like the fractal noise
+// at RAGGED_FREQ: random values on a coarse grid, enlarged with smoothing, plus a finer octave.
+// Made once per size; null if a canvas is not available (then the live filter is used).
+const noiseCache = {};
+function noiseImage(VW, VH) {
+  const key = VW + 'x' + VH;
+  if (key in noiseCache) return noiseCache[key];
+  let url = null;
+  try {
+    const W = Math.round(VW / 2), H = Math.round(VH / 2), c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const x = c.getContext('2d'), R = rng(4);
+    const layer = (period, alpha) => {
+      const gw = Math.max(2, Math.ceil(VW / period) + 1), gh = Math.max(2, Math.ceil(VH / period) + 1);
+      const g = document.createElement('canvas'); g.width = gw; g.height = gh;
+      const gx = g.getContext('2d'), img = gx.createImageData(gw, gh);
+      for (let i = 0; i < gw * gh; i++) { img.data[i * 4] = R() * 255; img.data[i * 4 + 1] = R() * 255; img.data[i * 4 + 2] = 128; img.data[i * 4 + 3] = 255; }
+      gx.putImageData(img, 0, 0);
+      x.globalAlpha = alpha; x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+      x.drawImage(g, 0, 0, W, H);
+    };
+    layer(1 / RAGGED_FREQ, 1); layer(0.5 / RAGGED_FREQ, 0.5);
+    url = c.toDataURL('image/png');
+  } catch (e) { url = null; }
+  return (noiseCache[key] = url);
+}
+
 let seq = 0;
 async function mount(ph) {
   const host = ph.closest('.obj-host');
@@ -87,10 +114,17 @@ async function mount(ph) {
   live.tabIndex = 0;
   live.setAttribute('role', 'application');
   live.setAttribute('aria-label', (page.alt || 'An animal') + '. Drag your finger over it to scratch the paint off and see who is hiding underneath. Press Enter to scratch it for you; once it is found, a tap shows the first animal again and Enter turns the page.');
+  // Speed (iPad): the ragged edge's noise is a ready-made image (feImage), not a live
+  // feTurbulence that was recomputed over the whole picture at every repaint; the pulsing hint
+  // and the paint flakes are in a separate overlay svg (their own layer), so animating them no
+  // longer redraws the filtered picture underneath at every frame.
+  const noise = noiseImage(VW, VH);
   live.innerHTML = `<svg viewBox="0 0 ${VW} ${VH}" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
     <defs>
       <filter id="${u}-rag" filterUnits="userSpaceOnUse" x="0" y="0" width="${VW}" height="${VH}">
-        <feTurbulence type="fractalNoise" baseFrequency="${RAGGED_FREQ}" numOctaves="2" seed="4" result="n"/>
+        ${noise
+          ? `<feImage href="${noise}" x="0" y="0" width="${VW}" height="${VH}" preserveAspectRatio="none" result="n"/>`
+          : `<feTurbulence type="fractalNoise" baseFrequency="${RAGGED_FREQ}" numOctaves="2" seed="4" result="n"/>`}
         <feDisplacementMap in="SourceGraphic" in2="n" scale="${RAGGED * k}" xChannelSelector="R" yChannelSelector="G"/>
       </filter>
       <filter id="${u}-lift" x="-5%" y="-5%" width="110%" height="110%">
@@ -103,13 +137,15 @@ async function mount(ph) {
     </defs>
     <g class="sc-under"><image href="${art.after}" width="${VW}" height="${VH}"/></g>
     <g filter="url(#${u}-lift)"><g class="${u}-top" mask="url(#${u}-mask)"><image href="${art.before}" width="${VW}" height="${VH}"/></g></g>
+  </svg>
+  <svg class="sc-over" viewBox="0 0 ${VW} ${VH}" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
     <g class="${u}-flakes"></g>
     <g class="sc-hint">${hintSvg(mx, my, k)}</g>
   </svg>`;
   host.appendChild(live);
   const svg = live.querySelector('svg');
   const cuts = svg.querySelector('.' + u + '-cuts'), topG = svg.querySelector('.' + u + '-top');
-  const flakes = svg.querySelector('.' + u + '-flakes'), hint = svg.querySelector('.sc-hint');
+  const flakes = live.querySelector('.' + u + '-flakes'), hint = live.querySelector('.sc-hint');
 
   // coverage
   const done = new Uint8Array(cells.length);
@@ -274,6 +310,7 @@ new MutationObserver(() => {
 document.head.insertAdjacentHTML('beforeend', `<style>
 .sc-live{position:absolute;inset:0;z-index:60;pointer-events:auto;touch-action:none;outline:none;cursor:crosshair;-webkit-user-select:none;user-select:none}
 .sc-live svg{width:100%;height:100%;display:block;overflow:visible;border-radius:14px}
+.sc-live .sc-over{position:absolute;inset:0;pointer-events:none;will-change:transform}
 .sc-hint{animation:sc-pulse 1.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
 @keyframes sc-pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.75;transform:scale(1.12)}}
 .sc-finger{animation:sc-rub 1.1s ease-in-out infinite}

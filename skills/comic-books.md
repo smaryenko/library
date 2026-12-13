@@ -53,3 +53,28 @@ balloons, sound effects, read panel by panel. Reference: `books/rocketcat/`
 - No text on the cover, og or touch icon: `comic-svg.js` takes `--no-text`,
   which sets `window.COMIC_NO_LETTERING` so `comic.js` draws no balloons,
   captions or sound effects. The panels stay, the lettering goes.
+
+## Speed (iPad Safari)
+- No live SVG filters over the page. The paper grain is a ready-made noise
+  tile (canvas PNG, `GRAIN_TILE`) used as an image pattern with plain alpha.
+  A full-page `feTurbulence` multiply-blended over everything was recomputed
+  on the CPU at every repaint, so every panel animation crawled. Node (covers)
+  keeps the filter.
+- The panel zoom doesn't set the viewBox at every frame, which redraws the
+  whole page about 40 times per zoom. The page is drawn once with a viewBox
+  holding both boxes, the zoom is a Web Animations transform (composited),
+  and the target viewBox is set at the end.
+- No `filter: drop-shadow` on the page container. The shadow is a
+  box-shadow on a separate div behind the page (`.cm-shade`). It moves by a
+  transform animation, not by animating left / top / width / height.
+- No blink: set the start transform inline in the same task as the base
+  viewBox, and keep the svg on its own layer (`will-change: transform`).
+  Between pages, mount the new page first and remove the old one two frames
+  later; with no comic placeholder at all, keep the old one up to 700 ms.
+
+## Backdrop
+- `assets/js/backdrop.js` (`mountRocketcat`, named in the manifest's
+  `backdrop`): a static night-blue comic sky with halftone dot bands, faint
+  sunburst rays, comic stars and a crescent moon, behind the page. It has no
+  filters. Every book needs a backdrop entry, or only the plain page colour
+  shows.
