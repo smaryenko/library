@@ -43,11 +43,20 @@ function loadArt(key) {
   });
   return loading[key];
 }
-// the text page: [data-scratch-text] is rewritten when the animal is revealed
-let textHtml = null;
+// the text page: [data-scratch-text] is rewritten when the animal is revealed, and the page
+// title (the engine's .title-line in the same text block, plain text) becomes the found animal
+let textHtml = null, titleText = null;
+const titleEls = () => [...document.querySelectorAll('[data-scratch-text]')]
+  .filter(el => !el.closest('.obj-prerender'))
+  .map(el => { const b = el.closest('.text-block'); return b && b.querySelector('.title-line'); })
+  .filter(Boolean);
 function setText(html) {
   textHtml = html;
   document.querySelectorAll('[data-scratch-text]').forEach(el => { if (!el.closest('.obj-prerender')) el.innerHTML = html; });
+}
+function setTitle(text) {
+  titleText = text;
+  titleEls().forEach(el => { if (el.textContent !== text) el.textContent = text; });
 }
 
 // the "rub here" invitation: seen on any coat, white or dark. A dark see-through disc,
@@ -95,6 +104,7 @@ async function mount(ph) {
   const key = ph.getAttribute('data-scratch');
   const page = (window.BOOK_PAGES || []).find(p => p.key === key) || {};
   setText(page.intro || '');
+  setTitle(page.title || '');
   const art = await loadArt(key);
   if (!art || !host.isConnected) return;
   const u = 'sc' + (++seq);
@@ -216,6 +226,7 @@ async function mount(ph) {
     hint.style.display = 'none';
     live.classList.add('is-done');
     setText(page.fact || '');
+    setTitle(page.found || page.title || '');
     for (let i = 0; i < 14; i++) setTimeout(() => puff(lerp(bx0, bx1, R()), lerp(by0, by1, R()), 1), i * 40);
   }
   function svgPoint(e) {
@@ -237,6 +248,7 @@ async function mount(ph) {
     topG.removeAttribute('mask');
     topG.style.opacity = peek ? '1' : '0';
     setText(peek ? (page.intro || '') : (page.fact || ''));
+    setTitle(peek ? (page.title || '') : (page.found || page.title || ''));
   }
   const turnOn = () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
   live.addEventListener('pointerdown', e => {
@@ -305,6 +317,7 @@ new MutationObserver(() => {
   if (textHtml !== null) document.querySelectorAll('[data-scratch-text]').forEach(el => {
     if (!el.closest('.obj-prerender') && el.innerHTML !== textHtml) el.innerHTML = textHtml;
   });
+  if (titleText !== null) titleEls().forEach(el => { if (el.textContent !== titleText) el.textContent = titleText; });
 }).observe(document.documentElement, { childList: true, subtree: true });
 
 document.head.insertAdjacentHTML('beforeend', `<style>

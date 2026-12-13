@@ -63,3 +63,10 @@ that changes). Reference: `books/hiding/` ("Who Is Hiding?").
 - The pulsing hint and the paint flakes sit in a separate overlay svg
   (`.sc-over`, its own layer), so they don't redraw the masked, filtered
   picture at every frame.
+
+## Title
+- Each page has a `found` title (the 6th argument of `P()` in `pages.js`).
+  On the reveal, the page title switches from `title` (what you see, e.g. "A
+  brown horse") to `found` ("A zebra"), and a tap back to the first animal
+  switches it back. `scratch.js` rewrites the engine's `.title-line` in the
+  same text block as `[data-scratch-text]`, the same way as the body text.
