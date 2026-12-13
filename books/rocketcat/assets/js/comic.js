@@ -190,6 +190,58 @@ function letters(text, size, seed = 1) {
   }
   return { d, w: x - 1.7 * u };
 }
+// ---- lettering stays inside its panel ----------------------------------------------
+// pageSvg sets FRAME while it draws a panel: the part of the drawing the shown frame really
+// shows (in the drawing's own coordinates) and how the drawing is fitted into that frame.
+// Balloons, captions and sound effects are shifted so their whole box keeps TXT_M clear inside
+// it (several stuck out past the frame and were cut off when the reader zoomed into the
+// panel), and captions are pinned to the corner / edge of the shown frame (in landscape the
+// drawing is scaled into a wider frame, and a caption in the drawing's corner floated well
+// inside the panel instead of sitting in its corner).
+const TXT_M = 14;
+let FRAME = null;
+// left and right of a convex polygon at height y
+function spanAt(poly, y) {
+  let l = Infinity, r = -Infinity;
+  for (let i = 0; i < poly.length; i++) {
+    const [ax, ay] = poly[i], [bx, by] = poly[(i + 1) % poly.length];
+    if ((y < Math.min(ay, by)) || (y > Math.max(ay, by)) || ay === by) continue;
+    const x = ax + (bx - ax) * (y - ay) / (by - ay);
+    l = Math.min(l, x); r = Math.max(r, x);
+  }
+  return l <= r ? [l, r] : null;
+}
+// the shift that brings the box [x0, y0, x1, y1] inside the current panel
+function fitIn(x0, y0, x1, y1) {
+  if (!FRAME) return [0, 0];
+  const poly = FRAME.poly, ys = poly.map(p => p[1]), fy0 = Math.min(...ys) + TXT_M, fy1 = Math.max(...ys) - TXT_M;
+  let dy = 0;
+  if (y1 - y0 > fy1 - fy0) dy = (fy0 + fy1) / 2 - (y0 + y1) / 2;
+  else if (y0 < fy0) dy = fy0 - y0; else if (y1 > fy1) dy = fy1 - y1;
+  let l = -Infinity, r = Infinity;
+  [y0 + dy, (y0 + y1) / 2 + dy, y1 + dy].forEach(y => { const s = spanAt(poly, Math.min(Math.max(y, fy0 - TXT_M + 0.01), fy1 + TXT_M - 0.01)); if (s) { l = Math.max(l, s[0] + TXT_M); r = Math.min(r, s[1] - TXT_M); } });
+  let dx = 0;
+  if (x1 - x0 > r - l) dx = (l + r) / 2 - (x0 + x1) / 2;
+  else if (x0 < l) dx = l - x0; else if (x1 > r) dx = r - x1;
+  return [dx, dy];
+}
+// a caption near an edge of the drawing's panel goes to that edge of the frame really shown
+// (ANCHOR px or closer counts as "at the edge"); in design coordinates
+const ANCHOR = 44;
+function anchor(x0, y0, x1, y1) {
+  if (!FRAME) return [0, 0];
+  const { d, real, k, tx, ty } = FRAME;
+  const gl = x0 - d[0], gr = d[0] + d[2] - x1, gt = y0 - d[1], gb = d[1] + d[3] - y1;
+  let ax = 0, ay = 0;
+  if (gl <= ANCHOR) ax = (real[0] - (d[0] * k + tx)) / k;
+  else if (gr <= ANCHOR) ax = (real[0] + real[2] - ((d[0] + d[2]) * k + tx)) / k;
+  if (gt <= ANCHOR) ay = (real[1] - (d[1] * k + ty)) / k;
+  else if (gb <= ANCHOR) ay = (real[1] + real[3] - ((d[1] + d[3]) * k + ty)) / k;
+  return [ax, ay];
+}
+// dev only: tools can read where every piece of lettering ended up
+const logText = (kind, text, b) => { if (root.COMIC_TEXT_LOG && FRAME) root.COMIC_TEXT_LOG.push({ kind, text, box: b, frame: FRAME.poly }); };
+
 function textBlock(lines, cx, cy, size, o = {}) {
   if (window.COMIC_NO_LETTERING) return '';   // covers: no text on preview images
   const lh = size * 1.55, out = [], tot = lines.length * lh - (lh - size);
@@ -205,6 +257,9 @@ function balloon(lines, cx, cy, size, tail, cls = '') {
   if (window.COMIC_NO_LETTERING) return '';   // covers: no text on preview images
   const tw = widest(lines, size), th = lines.length * size * 1.55 - size * 0.55;
   const rx = tw / 2 + size * 1.5, ry = th / 2 + size * 1.25, R = rng(lines.join('').length * 31 + 5);
+  // inside the panel (the tail still points at the speaker)
+  { const [dx, dy] = fitIn(cx - rx - 2, cy - ry - 2, cx + rx + 2, cy + ry + 2); cx += dx; cy += dy; }
+  logText('balloon', lines.join(' / '), [cx - rx, cy - ry, cx + rx, cy + ry]);
   const d = smoothPath(circlePts(cx, cy, rx, ry, 30).map(([x, y]) => [x + (R() - 0.5) * 2, y + (R() - 0.5) * 2]), true);
   let tailD = '';
   if (tail) {
@@ -218,6 +273,10 @@ function balloon(lines, cx, cy, size, tail, cls = '') {
 function caption(lines, x, y, size, cls = '') {
   if (window.COMIC_NO_LETTERING) return '';   // covers: no text on preview images
   const tw = widest(lines, size), th = lines.length * size * 1.55 - size * 0.55, w = tw + size * 1.6, h = th + size * 1.3;
+  // pinned to the frame's edge it sits at, then kept inside the panel
+  { const [ax, ay] = anchor(x, y, x + w, y + h); x += ax; y += ay; }
+  { const [dx, dy] = fitIn(x, y, x + w, y + h); x = f1(x + dx); y = f1(y + dy); }
+  logText('caption', lines.join(' / '), [x, y, x + w, y + h]);
   return `<g class="${cls}"><rect x="${x}" y="${y}" width="${f1(w)}" height="${f1(h)}" fill="${C.caption}" stroke="${INK}" stroke-width="2.6"/>` + textBlock(lines, x + size * 0.8, y + h / 2, size, { left: true }) + `</g>`;
 }
 function sfx(text, x, y, size, rot, cls = '', cols = [C.sfx, C.sfxD]) {
@@ -232,9 +291,25 @@ function sfx(text, x, y, size, rot, cls = '', cols = [C.sfx, C.sfxD]) {
   });
   const layer = (w, c, dx = 0, dy = 0, op = 1) => parts.map(p =>
     `<path d="${p.d}" transform="translate(${f1(p.x + dx)} ${f1(p.y + dy)}) rotate(${f1(p.r)} ${f1(p.w / 2)} ${f1(5 * u)})" fill="none" stroke="${c}" stroke-width="${f1(w)}" stroke-linecap="round" stroke-linejoin="round" opacity="${op}"/>`).join('');
+  // its box (letters, the thick outline, the drop shadow, the letters' own small tilt), turned
+  // by rot about x, y, then shifted inside the panel
+  if (parts.length) {
+    const half = (u * 3.4 + 12) / 2 + 3 * u;
+    const lx0 = Math.min(...parts.map(p => p.x)) - half, lx1 = Math.max(...parts.map(p => p.x + p.w)) + half + 6;
+    const ly0 = Math.min(...parts.map(p => p.y)) - half, ly1 = Math.max(...parts.map(p => p.y + p.w / 6 * 10)) + half + 7;
+    const a = rot * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);
+    const pts = [[lx0, ly0], [lx1, ly0], [lx1, ly1], [lx0, ly1]].map(([X, Y]) => [x + X * ca - Y * sa, y + X * sa + Y * ca]);
+    const b = [Math.min(...pts.map(p => p[0])), Math.min(...pts.map(p => p[1])), Math.max(...pts.map(p => p[0])), Math.max(...pts.map(p => p[1]))];
+    const [dx, dy] = fitIn(...b);
+    x = f1(x + dx); y = f1(y + dy);
+    logText('sfx', text, [b[0] + dx, b[1] + dy, b[2] + dx, b[3] + dy]);
+  }
   const gid = id('g');
-  return `<g class="${cls}" transform="translate(${x} ${y}) rotate(${rot})"><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${cols[0]}"/><stop offset="1" stop-color="${cols[1]}"/></linearGradient>` +
-    layer(u * 3.4 + 12, INK, 6, 7) + layer(u * 3.4 + 9, INK) + layer(u * 3.4, `url(#${gid})`) + layer(u * 0.9, '#fff', -u * 0.5, -u * 0.6, 0.75) + `</g>`;
+  // the motion class goes on an OUTER group: a CSS animation's transform replaces the
+  // transform attribute of its own element, so with both on one <g> the pop-in threw the
+  // sound effect to the panel's corner (it vanished whenever its panel was the zoomed one)
+  return `<g class="${cls}"><g transform="translate(${x} ${y}) rotate(${rot})"><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${cols[0]}"/><stop offset="1" stop-color="${cols[1]}"/></linearGradient>` +
+    layer(u * 3.4 + 12, INK, 6, 7) + layer(u * 3.4 + 9, INK) + layer(u * 3.4, `url(#${gid})`) + layer(u * 0.9, '#fff', -u * 0.5, -u * 0.6, 0.75) + `</g></g>`;
 }
 
 // ---- props --------------------------------------------------------------------------
@@ -517,7 +592,11 @@ function pageSvg(u, layout, pageIndex, extraCss = '') {
   pg.panels.forEach((b, i) => {
     const [dx, dy, dw, dh] = bbox(T.design[i]), [fx, fy, fw, fh] = bbox(frames[i]);
     const k = Math.min(fw / dw, fh / dh), tx = fx + (fw - dw * k) / 2 - dx * k, ty = fy + (fh - dh * k) / 2 - dy * k;
-    s += `<g class="cm-panel ${u}-panel" data-panel="${i}"><g clip-path="url(#${u}-pc${i})"><g transform="translate(${f1(tx)} ${f1(ty)}) scale(${k.toFixed(4)})">${b(u, T.design[i])}</g></g>` +
+    // poly: the part of the drawing really shown = the shown frame, mapped back into the drawing
+    FRAME = { poly: frames[i].map(([x, y]) => [(x - tx) / k, (y - ty) / k]), d: [dx, dy, dw, dh], real: [fx, fy, fw, fh], k, tx, ty };
+    const drawn = b(u, T.design[i]);
+    FRAME = null;
+    s += `<g class="cm-panel ${u}-panel" data-panel="${i}"><g clip-path="url(#${u}-pc${i})"><g transform="translate(${f1(tx)} ${f1(ty)}) scale(${k.toFixed(4)})">${drawn}</g></g>` +
       `<polygon points="${P(frames[i])}" fill="none" stroke="${INK}" stroke-width="${BORDER}" stroke-linejoin="miter"/></g>`;
   });
   s += GRAIN_TILE

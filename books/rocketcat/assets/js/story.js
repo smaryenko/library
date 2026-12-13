@@ -111,7 +111,7 @@ page('T5', 'Page 1. One sunny morning the cat bats her red ball in the garden. B
     for (let i = 0; i < 7; i++) { const a = -Math.PI * 0.95 + i * 0.3; s += brush([[196 + Math.cos(a) * 128, 556 + Math.sin(a) * 118], [196 + Math.cos(a) * 158, 556 + Math.sin(a) * 146]], 5); }
     s += place(196, 584, 1.45, cat('bust', 'surprised', [0.75, -0.85], { headCls: `${u}-jolt` }));
     s += `<g class="${u}-up">` + [[0, 0], [-12, 6], [10, 8]].map(([dx, dy], i) => brush([[300 + dx, 520 + dy], [318 + dx, 478 + dy], [334 + dx, 446 + dy]], 3.6 - i * 0.7)).join('') + ball(346, 418, 20) + `</g>`;
-    return s + sfx('BOING!', 52, 392, 40, -9, `${u}-sfx`);
+    return s + sfx('BOING!', 52, 392, 40, -9, `${u}-sfx`) + balloon(['OH', 'NO!'], 84, 600, 15, [132, 604], `${u}-bub`);
   },
   u => {
     let s = sky(388 - B, 366 - B, 772 + B, 700 + B, C.sky2, 'dotsSky2');
@@ -119,7 +119,7 @@ page('T5', 'Page 1. One sunny morning the cat bats her red ball in the garden. B
     s += cloud(520, 640, 170, `${u}-drift`) + cloud(712, 520, 110, `${u}-drift`);
     s += smallBird(476, 470, 1.1, `${u}-flap`);
     s += `<g class="${u}-rise">` + brush([[650, 560], [651, 508]], 5, { fill: '#fff' }) + brush([[638, 568], [640, 526]], 3, { fill: '#fff' }) + brush([[662, 566], [662, 528]], 3, { fill: '#fff' }) + ball(650, 480, 16) + `</g>`;
-    return s + caption(['HIGHER...', 'AND HIGHER...'], 584, 380, 14, `${u}-bub`);
+    return s + caption(['HIGHER...', 'AND HIGHER...'], 584, 380, 14, `${u}-bub`) + balloon(['WHAT WAS', 'THAT?'], 500, 410, 12, [478, 456], `${u}-bub`);
   },
   u => {
     let s = sky(28 - B, 714 - B, 540 + B, 1000, C.sky, 'dotsSky');
@@ -198,7 +198,7 @@ page('T5', 'Page 2. The cat calls her friends: a mouse, a dog and a bird. The mo
     g += drops(700, 520, 50, 4, 3);
     s += wrap(`${u}-slideL`, g);
     s += arcs([[380, 560], [352, 562]], 3) ;
-    return s + sfx('HEAVE!', 420, 392, 30, -7, `${u}-sfx`);
+    return s + sfx('HEAVE!', 420, 392, 26, -7, `${u}-sfx`) + balloon(['SO', 'HEAVY!'], 712, 502, 12, [702, 540], `${u}-bub`);
   },
   u => {
     let s = sky(28 - B, 714 - B, 540 + B, 1102 + B, C.sky, 'dotsSky');
@@ -212,7 +212,7 @@ page('T5', 'Page 2. The cat calls her friends: a mouse, a dog and a bird. The mo
     s += at(450, 940, 0.62, bird('float', 'determined', [-1, 0.2]), `${u}-bob`);
     s += line([[422, 880], [372, 862]], 5, C.woodD) + `<polygon points="372,856 352,862 370,870" fill="${C.fin}" stroke="${INK}" stroke-width="2"/>`;
     s += sparkle(336, 846, 14, `${u}-twinkle`) + sparkle(270, 800, 10, `${u}-twinkle`);
-    return s + caption(['EVERYONE HELPED.'], 40, 726, 14, `${u}-bub`);
+    return s + caption(['EVERYONE HELPED.'], 40, 726, 14, `${u}-bub`) + balloon(['PRETTY', 'STARS!'], 470, 800, 12, [458, 858], `${u}-bub`);
   },
   u => {
     let s = sky(554 - B, 714 - B, 772 + B, 1102 + B, C.dusk, 'dotsDusk');
@@ -256,7 +256,7 @@ page('T3', 'Page 3. Everyone climbs in; their faces look out of the round window
     s += at(410, 880, 1.15, fired(crew('surprised'), { flameH: 190 }, u), `${u}-rise`);
     s += wrap(`${u}-drift`, smoke(180, 1060, 300, 1) + smoke(650, 1070, 300, 2) + smoke(410, 1110, 360, 3));
     s += grass(28 - B, 772 + B, 1090, 1102 + B, 91);
-    return s + sfx('WHOOOOSH!', 70, 470, 40, -8, `${u}-sfx`);
+    return s + sfx('WHOOOOSH!', 70, 470, 40, -8, `${u}-sfx`) + balloon(['HOLD ON', 'TIGHT!'], 640, 640, 16, [470, 700], `${u}-bub`);
   }
 ]);
 
@@ -270,7 +270,7 @@ page('T4', 'Page 4. The rocket bursts up through a cloud. It passes a plane full
     s += at(330, 330, 0.8, fired(crew('happy'), {}, u), `${u}-fly`, 42);
     s += wrap(`${u}-drift`, cloud(560, 120, 90) + cloud(250, 150, 70));
     s += sfx('POOF!', 560, 220, 26, 8, `${u}-sfx`, ['#fff', '#cfe9f6']);
-    return s + caption(['UP, UP THROUGH THE CLOUDS...'], 40, 40, 14, `${u}-bub`);
+    return s + caption(['UP, UP THROUGH THE CLOUDS...'], 40, 40, 14, `${u}-bub`) + balloon(['UP WE GO!'], 180, 150, 14, [300, 260], `${u}-bub`);
   },
   u => {
     let s = sky(28 - B, 366 - B, 392 + B, 700 + B, C.sky, 'dotsSky');
@@ -285,7 +285,7 @@ page('T4', 'Page 4. The rocket bursts up through a cloud. It passes a plane full
     s += at(430, 560, 0.3, fired([], {}, u), '', 6);
     s += wrap(`${u}-shake`, goose(560, 500, 1.3, 1, `${u}-flap`) + goose(680, 590, 1.05, 1, `${u}-flap`) + goose(570, 650, 0.9, 1, `${u}-flap`));
     s += wrap(`${u}-drift`, feathers(600, 560, 7, 5));
-    return s + sfx('HONK!', 600, 384, 30, 8, `${u}-sfx`);
+    return s + sfx('HONK!', 600, 384, 30, 8, `${u}-sfx`) + balloon(['WATCH', 'OUT!'], 690, 656, 12, [612, 636], `${u}-bub`);
   },
   u => {
     let s = space(28 - B, 714 - B, 772 + B, 1102 + B, 101, 70);
@@ -305,7 +305,7 @@ page('T5', 'Page 5. In space everyone floats. The mouse looks out: the Earth! Th
     let s = space(28 - B, 28 - B, 772 + B, 352 + B, 111, 60);
     s += earth(150, 230, 150) + moon(720, 80, 28);
     s += at(470, 250, 0.72, fired(crew('happy'), { flameH: 120 }, u), `${u}-bob`, 70);
-    return s + caption(['FLOATING IN SPACE...'], 330, 40, 14, `${u}-bub`);
+    return s + caption(['FLOATING IN SPACE...'], 330, 40, 14, `${u}-bub`) + balloon(['WE ARE', 'FLOATING!'], 640, 320, 13, [560, 280], `${u}-bub`);
   },
   u => {
     let s = cabin(28 - B, 366 - B, 414 + B, 700 + B);
@@ -327,7 +327,7 @@ page('T5', 'Page 5. In space everyone floats. The mouse looks out: the Earth! Th
     // the rocket's side with a porthole; the bird waves through it
     s += part([[-60, 900], [170, 960], [200, 1200], [-60, 1200]], C.rocket, C.rocketD, { d: 'M-60 900Q120 920 170 980L200 1200H-60Z', weight: 4 });
     s += view(70, 1030, 58, `<rect x="0" y="960" width="140" height="140" fill="#3d5592"/>` + place(70, 1100, 0.52, bird('wave', 'happy', [1, -0.6], { armCls: `${u}-wave` })));
-    return s + sfx('BEEP BEEP!', 190, 750, 22, -6, `${u}-sfx`, ['#bff3ff', '#3fc8ec']);
+    return s + sfx('BEEP BEEP!', 190, 750, 22, -6, `${u}-sfx`, ['#bff3ff', '#3fc8ec']) + balloon(['HELLO,', 'SATELLITE!'], 380, 1040, 12, [170, 1030], `${u}-bub`);
   },
   u => {
     let s = cabin(554 - B, 714 - B, 772 + B, 1102 + B);
@@ -346,7 +346,7 @@ page('T4', 'Page 6. BUMP! The rocket lands on the Moon. Everyone puts on a space
     s += moonGround(28 - B, 772 + B, 290, 352 + B, 3);
     s += at(420, 300, 0.72, rocket(crew('surprised')), `${u}-shake`);
     s += wrap(`${u}-drift`, smoke(300, 300, 170, 4) + smoke(560, 304, 180, 5));
-    return s + sfx('BUMP!', 560, 70, 36, 8, `${u}-sfx`);
+    return s + sfx('BUMP!', 560, 70, 36, 8, `${u}-sfx`) + balloon(['WE', 'LANDED!'], 170, 200, 13, [330, 220], `${u}-bub`);
   },
   u => {
     let s = space(28 - B, 366 - B, 392 + B, 700 + B, 141, 30);
@@ -354,7 +354,7 @@ page('T4', 'Page 6. BUMP! The rocket lands on the Moon. Everyone puts on a space
     s += footprints([[380, 650, -8], [350, 664, -6], [322, 656, -10], [292, 670, -6], [264, 660, -4]]);
     s += shadow(130, 680, 46, '#a9a28c') + place(130, 676, 0.52, cat('stand', 'happy', [0.6, -0.2], { helmet: true }));
     s += shadow(250, 684, 40, '#a9a28c') + place(250, 682, 0.48, mouse('wave', 'happy', [-0.6, -0.2], { helmet: true, armCls: `${u}-wave` }));
-    return s + caption(['SPACE HELMETS ON!'], 40, 378, 13, `${u}-bub`);
+    return s + caption(['SPACE HELMETS ON!'], 40, 378, 13, `${u}-bub`) + balloon(['ONE SMALL', 'STEP!'], 290, 470, 12, [262, 570], `${u}-bub`);
   },
   u => {
     let s = space(406 - B, 366 - B, 772 + B, 700 + B, 151, 30);
@@ -363,7 +363,7 @@ page('T4', 'Page 6. BUMP! The rocket lands on the Moon. Everyone puts on a space
     s += `<path d="M450 650 Q520 420 600 560" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="8 10" opacity="0.8"/>`;
     s += at(600, 560, 0.5, dog('jump', 'happy', [0, -0.6], { helmet: true }), `${u}-float`);
     s += at(720, 640, 0.36, bird('jump', 'happy', [-0.6, -0.4], { helmet: true }), `${u}-hop`);
-    return s + sfx('WHEEE!', 430, 392, 30, -8, `${u}-sfx`);
+    return s + sfx('WHEEE!', 430, 392, 30, -8, `${u}-sfx`) + balloon(['ME', 'TOO!'], 705, 540, 12, [718, 592], `${u}-bub`);
   },
   u => {
     let s = space(28 - B, 714 - B, 772 + B, 1102 + B, 161, 40) + earth(660, 800, 70);
@@ -375,7 +375,7 @@ page('T4', 'Page 6. BUMP! The rocket lands on the Moon. Everyone puts on a space
     s += shadow(220, 1090, 38, '#a9a28c') + place(220, 1088, 0.44, mouse('stand', 'surprised', [1, 0.4], { helmet: true }));
     s += shadow(320, 1088, 46, '#a9a28c') + place(320, 1086, 0.48, dog('stand', 'happy', [1, 0.4], { helmet: true }));
     s += shadow(412, 1084, 30, '#a9a28c') + place(412, 1082, 0.5, bird('wave', 'happy', [1, 0.6], { helmet: true, armCls: `${u}-wave` }));
-    return s + balloon(['THERE IT IS!'], 360, 800, 17, [420, 990], `${u}-bub`);
+    return s + balloon(['THERE IT IS!'], 360, 800, 17, [420, 990], `${u}-bub`) + balloon(['MY', 'BALL!'], 130, 900, 13, [140, 968], `${u}-bub`);
   }
 ]);
 
@@ -387,7 +387,7 @@ page('T5', 'Page 7. With the ball safe, the rocket turns for home. The Earth gro
     let s = space(28 - B, 28 - B, 772 + B, 352 + B, 171, 50);
     s += moon(700, 90, 110) + earth(110, 280, 70);
     s += at(420, 160, 0.66, fired([face('cat', 'happy', [-0.6, 0]), two('mouse', 'bird'), face('dog')], { flameH: 120 }, u), `${u}-dive`, -110);
-    return s + caption(['TIME TO GO HOME!'], 40, 40, 15, `${u}-bub`);
+    return s + caption(['TIME TO GO HOME!'], 40, 40, 15, `${u}-bub`) + balloon(['BYE,', 'MOON!'], 600, 290, 13, [480, 230], `${u}-bub`);
   },
   u => {
     let s = space(28 - B, 366 - B, 414 + B, 700 + B, 181, 30);
@@ -408,7 +408,7 @@ page('T5', 'Page 7. With the ball safe, the rocket turns for home. The Earth gro
     [-140, -70, 0, 70, 140].forEach(dx => { g += line([[290 + dx, 886], [290 + dx * 0.15, 948]], 2); });
     g += place(290, 1100, 0.52, rocket(crew('happy')));
     s += wrap(`${u}-fall`, wrap(`${u}-sway`, g));
-    return s + sfx('FWUMP!', 50, 740, 28, -8, `${u}-sfx`, ['#fff', '#ffd0c8']);
+    return s + sfx('FWUMP!', 50, 740, 28, -8, `${u}-sfx`, ['#fff', '#ffd0c8']) + balloon(['PHEW!'], 440, 980, 14, [330, 1010], `${u}-bub`);
   },
   u => {
     let s = sky(554 - B, 714 - B, 772 + B, 1102 + B, C.sky, 'dotsSky');
@@ -416,7 +416,7 @@ page('T5', 'Page 7. With the ball safe, the rocket turns for home. The Earth gro
     s += at(670, 1040, 0.5, rocket([face('cat', 'surprised'), two('mouse', 'bird', 'surprised'), face('dog', 'surprised')]), `${u}-fall`, 14);
     s += pond(663, 1062, 130, 34);
     s += wrap(`${u}-grow`, splash(663, 1056, 220, 150));
-    return s + sfx('SPLASH!', 566, 740, 24, -8, `${u}-sfx`, ['#bff3ff', '#3f97cf']);
+    return s + sfx('SPLASH!', 566, 740, 19, -8, `${u}-sfx`, ['#bff3ff', '#3f97cf']);
   }
 ]);
 
@@ -432,7 +432,7 @@ page('T4', 'Page 8. The wet friends shake off: BRRR! Then they play ball togethe
       const fig = { cat, mouse, dog, bird }[who]('float', 'happy', [0, 0]);
       s += shadow(x, 344, 44) + at(x, 342, k, fig, `${u}-shake`) + drops(x, 250, 70, 6, 11 + i);
     });
-    return s + sfx('BRRR!', 300, 60, 34, -6, `${u}-sfx`, ['#bff3ff', '#3fc8ec']);
+    return s + sfx('BRRR!', 300, 60, 34, -6, `${u}-sfx`, ['#bff3ff', '#3fc8ec']) + balloon(['SO', 'WET!'], 560, 130, 13, [450, 200], `${u}-bub`);
   },
   u => {
     let s = sky(28 - B, 366 - B, 392 + B, 700 + B, C.sky, 'dotsSky');
@@ -440,7 +440,7 @@ page('T4', 'Page 8. The wet friends shake off: BRRR! Then they play ball togethe
     s += shadow(120, 686, 60) + place(120, 684, 0.6, cat('bat', 'happy', [1, -0.8], { armCls: `${u}-wave` }));
     s += arcs([[200, 520], [240, 470], [270, 450]], 3) + wrap(`${u}-twinkle`, ball(290, 440, 20));
     s += shadow(320, 690, 44) + at(320, 650, 0.5, dog('jump', 'happy', [-0.8, -1]), `${u}-hop`);
-    return s + caption(['THE BALL WAS BACK!'], 40, 378, 13, `${u}-bub`);
+    return s + caption(['THE BALL WAS BACK!'], 40, 378, 13, `${u}-bub`) + balloon(['CATCH!'], 130, 470, 14, [140, 545], `${u}-bub`);
   },
   u => {
     let s = sky(406 - B, 366 - B, 772 + B, 700 + B, C.sky2, 'dotsSky2');
@@ -458,7 +458,7 @@ page('T4', 'Page 8. The wet friends shake off: BRRR! Then they play ball togethe
     s += place(150, 1096, 0.56, mouse('wave', 'happy', [0.5, -0.4], { armCls: `${u}-wave` })) + place(250, 1098, 0.6, cat('stand', 'happy', [0.4, -0.4]));
     s += place(360, 1098, 0.58, dog('wave', 'happy', [-0.4, -0.4], { armCls: `${u}-wave` })) + place(450, 1094, 0.62, bird('wave', 'happy', [-0.5, -0.4]));
     s += ball(310, 1088, 12);
-    return s + caption(['THE END'], 300, 740, 26, `${u}-bub`);
+    return s + caption(['THE END'], 300, 740, 26, `${u}-bub`) + balloon(['BEST DAY', 'EVER!'], 330, 880, 13, [262, 960], `${u}-bub`);
   }
 ]);
 })(typeof window !== 'undefined' ? window : globalThis);

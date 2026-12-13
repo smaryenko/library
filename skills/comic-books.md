@@ -44,7 +44,24 @@ balloons, sound effects, read panel by panel. Reference: `books/rocketcat/`
 - About 8 pages, a clear goal (the ball flew to the Moon), friends who help,
   a journey with one surprise per panel, a return home and a calm last panel
   ("THE END").
-- Short balloon lines (2 lines, a few words), all caps.
+- Short balloon lines (2 lines, a few words), all caps. Most panels have a
+  character speaking (about 3 to 5 balloons a page), not only captions and
+  sound effects.
+- Lettering stays inside its panel. While `pageSvg` draws a panel it sets
+  `FRAME`: the part of the drawing the shown frame really shows, in drawing
+  coordinates. `balloon`, `caption` and `sfx` shift their whole box to keep
+  `TXT_M` 14 clear inside it, and the balloon's tail still points at the
+  speaker. A caption within `ANCHOR` 44 of an edge of the drawing is pinned to
+  that edge of the shown frame, so in landscape it sits in the corner instead
+  of floating. Several sound effects and balloons used to stick out and were
+  cut off when the reader zoomed into the panel.
+- A motion class never goes on a `<g>` that has its own `transform`
+  attribute, inside the kit too: the CSS animation replaces it. `sfx()` had
+  both on one group, so every sound effect jumped to the panel's corner and
+  vanished in the zoomed panel. It now wraps the positioned group in a classed
+  one.
+- To check placement without rendering, set `window.COMIC_TEXT_LOG = []`
+  before `pageSvg`. Every piece of lettering logs its box and frame.
 
 ## Cover
 - `tools/comic-svg.js` writes a page as a standalone SVG in node;
