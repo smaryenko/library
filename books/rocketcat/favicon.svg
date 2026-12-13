@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- a red cardboard rocket with a yellow fin and a round window -->
+  <rect width="64" height="64" rx="12" fill="#24366e"/>
+  <path d="M14 50 L22 38 L22 50Z M50 50 L42 38 L42 50Z" fill="#ffd23f" stroke="#1d1712" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M32 6 C40 14 43 26 43 36 C43 44 42 50 41 52 L23 52 C22 50 21 44 21 36 C21 26 24 14 32 6Z" fill="#d8312a" stroke="#1d1712" stroke-width="3" stroke-linejoin="round"/>
+  <circle cx="32" cy="28" r="6.5" fill="#8fd0ee" stroke="#1d1712" stroke-width="2.5"/>
+  <path d="M26 52 L32 62 L38 52Z" fill="#ffb22e" stroke="#1d1712" stroke-width="2.2" stroke-linejoin="round"/>
+</svg>

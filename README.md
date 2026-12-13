@@ -9,12 +9,15 @@ SVG/canvas with no libraries, except the three.js books (`books/city/`, a
 live pop-up city; `books/athome/` and `books/anthill/`, raymarched clay;
 `books/longway/` and `books/numberland/`, toy-cube worlds;
 `books/wherecat/`, realistic wooden toys; `books/myday/`, a live toy town
-told in step pages; `books/castle/`, a painted pop-up cut from paintings);
+told in step pages; `books/castle/`, a painted pop-up cut from paintings;
+`books/aroundworld/`, a paper globe; `books/redracer/`, toy bricks);
 other new looks: `books/alphabet/` (a linocut A-Z on the pair layout),
 `books/detective/` (a hidden-object table with a magnifying glass),
 `books/questions/` (a felt board that asks questions),
 `books/carworks/` (a technical cutaway of a car) and `books/planet/`
-(Minicharts-style hand-drawn objects and charts); three.js is vendored in
+(Minicharts-style hand-drawn objects and charts), `books/hiding/`
+(scratch-off pictures) and `books/rocketcat/` (a comic read panel by
+panel); three.js is vendored in
 `assets/vendor/three/` (MIT) so it works offline.
 
 ## Books on the shelf
@@ -45,6 +48,10 @@ other new looks: `books/alphabet/` (a linocut A-Z on the pair layout),
 | Who? What? Where? | `questions` | felt board | `felt-board-books.md` |
 | How a Car Works | `carworks` | technical cutaway | `cutaway-books.md` |
 | Taking Care of Our Planet | `planet` | Minicharts look | `minichart-books.md` |
+| Who Is Hiding? | `hiding` | scratch-off pictures | `scratch-books.md` |
+| Around the World | `aroundworld` | paper globe (three.js) | `paper-globe-books.md` |
+| The Red Racer | `redracer` | toy bricks (three.js) | `brick-books.md` |
+| Rocket Cat | `rocketcat` | comic pages | `comic-books.md` |
 
 `books/preview/` is a local, git-ignored style preview, not on the shelf.
 A book can also use the **pop-up layout**: one wide scene over the whole spread

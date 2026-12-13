@@ -461,5 +461,59 @@ window.STORIES = [
     theme: '#f8f3e9',
     hint: 'Tap the picture \u00b7 tap the right half \u2192 next \u00b7 left half \u2192 back \u00b7 swipe to turn',
     backdrop: 'mountPlanet' // books/planet/assets/js/backdrop.js
+  },
+  {
+    id: 'hiding',
+    category: 'non-fiction',
+    title: 'Who Is Hiding?',
+    blurb: 'Rub the fur and find out: a horse is really a zebra, a cat is a tiger!',
+    cover: 'books/hiding/cover.jpg',
+    favicon: 'books/hiding/favicon.svg',
+    og: 'books/hiding/og.png',
+    url: 'books/hiding/',
+    accent: '#f4d77a',
+    theme: '#2f5a2a',
+    hint: 'Rub the picture to see who is hiding \u00b7 then tap it to look again \u00b7 the arrows or Space turn the page',
+    backdrop: 'mountHiding' // books/hiding/assets/js/backdrop.js
+  },
+  {
+    id: 'aroundworld',
+    category: 'non-fiction',
+    title: 'Around the World',
+    blurb: 'Spin a little paper globe and visit the Eiffel Tower, the pyramids and more.',
+    cover: 'books/aroundworld/cover.jpg',
+    favicon: 'books/aroundworld/favicon.svg',
+    og: 'books/aroundworld/og.png',
+    url: 'books/aroundworld/',
+    accent: '#ffd98a',
+    theme: '#2a3a6e',
+    hint: 'Tap anywhere for night and day \u00b7 the arrow buttons, the arrow keys or the screen edges travel on'
+  },
+  {
+    id: 'redracer',
+    category: 'fiction',
+    title: 'The Red Racer',
+    blurb: 'Click a toy-brick racing car together, overtake, make a pit stop and win!',
+    cover: 'books/redracer/cover.jpg',
+    favicon: 'books/redracer/favicon.svg',
+    og: 'books/redracer/og.png',
+    url: 'books/redracer/',
+    accent: '#ff6b5e',
+    theme: '#cfe6f2',
+    hint: 'Space or a tap plays the page, the next one turns it \u00b7 arrows too',
+    track: 'books/race/assets/audio/racing.mp3' // the same music as Race Day
+  },
+  {
+    id: 'rocketcat',
+    category: 'fiction',
+    title: 'Rocket Cat',
+    blurb: 'A comic: the cat\u2019s ball flies to the Moon, so she and her friends build a rocket.',
+    cover: 'books/rocketcat/cover.jpg',
+    favicon: 'books/rocketcat/favicon.svg',
+    og: 'books/rocketcat/og.png',
+    url: 'books/rocketcat/',
+    accent: '#ffe27a',
+    theme: '#24366e',
+    hint: 'Space, Enter or a tap read the comic panel by panel \u00b7 the arrow turns the page'
   }
 ];

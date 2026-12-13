@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>The Red Racer</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#cfe6f2">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="The Red Racer">
+  <meta property="og:description" content="Click a toy-brick racing car together, race, overtake, make a pit stop and win the trophy.">
+  <meta property="og:url" content="https://smaryenko.github.io/library/books/redracer/">
+  <meta property="og:image" content="https://smaryenko.github.io/library/books/redracer/og.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://smaryenko.github.io/library/books/redracer/og.png">
+  <link rel="stylesheet" href="../../assets/css/book.css?v=47">
+</head>
+<body>
+  <!-- heavy WebGL book: shown at once (scripts are deferred), boot.js fades it out when ready -->
+  <div class="book-loading" role="status" aria-live="polite" style="--loading-bg:#cfe6f2;--loading-fg:#2a2a33"><span class="spinner" aria-hidden="true"></span><span>Loading the book…</span></div>
+  <!-- library button, #stage and hint are added by the shared boot.js -->
+  <!-- SHARED engine -->
+  <script defer src="../../assets/js/stories.js?v=46"></script>
+  <script defer src="../../assets/js/pseudo3d-object.js?v=31"></script>
+  <script defer src="../../assets/js/music.js?v=20"></script>
+  <script defer src="../../assets/js/storybook.js?v=34"></script>
+  <!-- three.js, vendored (assets/vendor/three, MIT): plain script, window.THREE -->
+  <script defer src="../../assets/vendor/three/three.global.min.js?v=1"></script>
+  <script defer src="../../assets/js/drawkit.js?v=1"></script>
+  <script defer src="../../assets/js/webgl-stage.js?v=4"></script>
+  <!-- THIS book: the brick kit, the world, the roster -->
+  <script defer src="assets/js/bricks.js?v=1"></script>
+  <script defer src="assets/js/world.js?v=5"></script>
+  <script defer src="pages.js?v=3"></script>
+  <script defer src="../../assets/js/boot.js?v=25"></script>
+</body>
+</html>

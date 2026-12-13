@@ -101,6 +101,12 @@ function placeholder(kind, section = 0) {
   return `<svg data-popup3d="${kind}" data-section="${section}" viewBox="0 0 1600 900" data-fit="0 0 1600 900" data-hit="200 60 1200 700" xmlns="http://www.w3.org/2000/svg"><rect width="1600" height="900" fill="none"/></svg>`;
 }
 
+// captions are re-placed when they change size (fonts arriving, a longer text, the page's
+// entrance animation ending); a few timed re-placements after each page change catch the rest
+const capWatch = new WeakSet();
+const capRO = new ResizeObserver(() => requestAnimationFrame(resize));
+function resizeSoon() { requestAnimationFrame(resize); [350, 900].forEach(ms => setTimeout(resize, ms)); }
+
 function resize() {
   if (!renderer || !world) return;
   const w = wrap.clientWidth || innerWidth, h = wrap.clientHeight || innerHeight;
@@ -110,20 +116,27 @@ function resize() {
   // The CSS alone can't move it (the slot sits in the book's transformed
   // layout box), so the text block is shifted down to just above the nav
   // buttons, then measured.
-  const cap = document.querySelector('.book-scene3d .obj-slot.is-caption .text-block');
-  let top = 0;
-  if (cap) {
+  // Every caption on screen is placed (mid-turn the old and the new page both have one; the
+  // first in the DOM was often the old one, so the new caption was never moved, or was moved
+  // by a stale amount and slid under the buttons). Its bottom goes to just above the top of
+  // the nav buttons, never below it; captions are re-placed whenever their size changes.
+  const caps = Array.from(document.querySelectorAll('.book-scene3d .obj-slot.is-caption .text-block')).filter(c => !c.closest('.obj-prerender'));
+  // the first SHOWN button (BOOK_NAV 'minimal' hides the first / last ones: a hidden one measures 0)
+  const nav = Array.from(document.querySelectorAll('.page-btn')).find(b => b.offsetParent !== null && b.getBoundingClientRect().height > 0);
+  // nav row under the caption (portrait) or a column at the side (landscape)
+  const navTop = nav ? nav.getBoundingClientRect().top : h;
+  const floor = (navTop > h * 0.7 ? navTop : h) - 14;
+  let top = h;
+  caps.forEach(cap => {
     cap.style.position = 'relative';
     cap.style.top = '0px';
-    const r = cap.getBoundingClientRect(), nav = document.querySelector('.page-btn');
-    // nav row under the caption (portrait) or a column at the side (landscape)
-    const navTop = nav ? nav.getBoundingClientRect().top : h;
-    const floor = (navTop > h * 0.7 ? navTop : h) - 14;
-    const dy = Math.max(0, floor - r.bottom);
+    const r = cap.getBoundingClientRect();
+    const dy = Math.round(floor - r.bottom);
     cap.style.top = dy + 'px';
-    top = r.top + dy;
-  }
-  world.resize(w, h, top > h * 0.4 ? top - 8 : h);
+    top = Math.min(top, r.top + dy);
+    if (!capWatch.has(cap)) { capWatch.add(cap); capRO.observe(cap); }
+  });
+  world.resize(w, h, top > h * 0.4 && top < h ? top - 8 : h);
   world.dirty = true;
 }
 
@@ -141,7 +154,7 @@ function open(svg) {
   if (liveKind === kind && world && world.show) {        // same world: continue the shot
     holder = svg; lostAt = 0;
     world.show(sectionOf(svg));
-    requestAnimationFrame(resize);   // the new page's caption: move it down too
+    resizeSoon();                    // the new page's caption: move it down too (again once laid out)
     return;
   }
   holder = svg;
@@ -167,7 +180,7 @@ function open(svg) {
   if (bg) bg.after(wrap); else document.body.prepend(wrap);
   document.body.classList.add('book-scene3d');
   resize();
-  requestAnimationFrame(resize);   // again once the caption is laid out
+  resizeSoon();                    // again once the caption is laid out
   world.enter(sectionOf(svg), lastDir < 0);
   let last = performance.now(), slow = 0;
   const loop = now => {
@@ -235,8 +248,12 @@ window.addEventListener('keydown', e => {
   if (relay) return;
   const space = e.key === ' ' || e.key === 'Spacebar' || e.key === 'Enter';
   const dir = space || FWD_KEYS.has(e.key) ? 1 : BACK_KEYS.has(e.key) ? -1 : 0;
-  if (!dir || onControl(e.target) && (space || e.key === 'Backspace')) return;
+  // a page-nav button keeps the focus after a click (also once it is disabled, e.g. "first"
+  // on the first page): there Space / Enter must still drive the story, not the button
+  const navFocus = !!(e.target && e.target.closest && e.target.closest('.page-nav'));
+  if (!dir || onControl(e.target) && !(navFocus && live()) && (space || e.key === 'Backspace')) return;
   if (space && !live()) return;
+  if (navFocus && space && e.target.blur) e.target.blur();
   if (e.repeat) { if (live()) eat(e); return; }
   if (stepIn(dir)) { eat(e); return; }
   if (space) { eat(e); turnForward(); }    // nothing left on this page: Space turns forward

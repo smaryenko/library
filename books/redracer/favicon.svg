@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- a red brick with two studs, on two black wheels -->
+  <rect x="6" y="22" width="52" height="22" rx="3" fill="#c91a1f" stroke="#5a0b0d" stroke-width="2.5"/>
+  <rect x="14" y="14" width="12" height="8" rx="2" fill="#c91a1f" stroke="#5a0b0d" stroke-width="2.5"/>
+  <rect x="38" y="14" width="12" height="8" rx="2" fill="#c91a1f" stroke="#5a0b0d" stroke-width="2.5"/>
+  <rect x="10" y="26" width="44" height="4" rx="2" fill="#f2f1ec"/>
+  <circle cx="18" cy="48" r="9" fill="#1b1b1e"/><circle cx="18" cy="48" r="4" fill="#c9ccd1"/>
+  <circle cx="46" cy="48" r="9" fill="#1b1b1e"/><circle cx="46" cy="48" r="4" fill="#c9ccd1"/>
+</svg>

@@ -129,6 +129,13 @@
     navPrevBtn.addEventListener('click', () => prev());
     navNextBtn.addEventListener('click', () => next());
     navLastBtn.addEventListener('click', () => goTo(PAGES.length - 1));
+    // Opt-in (pages.js): `window.BOOK_NAV = 'minimal'` keeps only back /
+    // forward (no page count, no jump-to-first / last), and
+    // `window.BOOK_LOOP = true` wraps round at both ends. Other books unchanged.
+    if (window.BOOK_NAV === 'minimal') {
+      [navFirstBtn, navLastBtn, statusEl].forEach(el => { el.style.display = 'none'; });
+      navEl.classList.add('is-minimal');
+    }
 
     // Music toggle: loops this book's track. Only shown when the book actually
     // HAS a track (manifest `track` set, applied by boot.js before init runs) —
@@ -807,7 +814,10 @@
   // --- navigation --------------------------------------------------------
   // Clamp at BOTH ends: can't go back past the first page or forward past the
   // last. The jump-to-first / jump-to-last buttons cover getting to the ends.
+  // (a book with `window.BOOK_LOOP = true` wraps round instead: see go())
+  const looped = () => window.BOOK_LOOP === true && PAGES.length > 1;
   function canGo(dir) {
+    if (looped()) return true;
     if (dir > 0) return index < PAGES.length - 1;
     return index > 0;
   }
@@ -865,7 +875,7 @@
     // rapid clicks advance N pages (current + N), not just one.
     if (busy) finishFlipNow();
     if (!canGo(dir)) { nudgeEnd(dir); return; }
-    runFlipTo(index + dir, dir);
+    runFlipTo(looped() ? (index + dir + PAGES.length) % PAGES.length : index + dir, dir);
   }
 
   const next = () => go(+1);
@@ -903,7 +913,7 @@
   function updateStatus() {
     statusEl.textContent = `${index + 1} / ${PAGES.length}`;
     // at the first page: first + prev disabled; at the last: next + last disabled
-    const atFirst = index === 0, atLast = index === PAGES.length - 1;
+    const atFirst = index === 0 && !looped(), atLast = index === PAGES.length - 1 && !looped();
     if (navFirstBtn) navFirstBtn.classList.toggle('is-disabled', atFirst);
     if (navPrevBtn) navPrevBtn.classList.toggle('is-disabled', atFirst);
     if (navNextBtn) navNextBtn.classList.toggle('is-disabled', atLast);

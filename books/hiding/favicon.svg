@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- a round scratch card: brown on the left, zebra stripes showing where it was scratched -->
+  <defs><clipPath id="c"><circle cx="32" cy="32" r="29"/></clipPath></defs>
+  <g clip-path="url(#c)">
+    <rect width="64" height="64" fill="#f4f1ea"/>
+    <g fill="#1d1a17"><path d="M30 0h7l-6 64h-7z"/><path d="M44 0h6l-4 64h-6z"/><path d="M57 0h7v64h-9z"/><path d="M16 0h6l-6 64h-6z"/></g>
+    <path d="M0 0H40C30 12 36 22 26 30C18 38 24 50 14 64H0Z" fill="#a9652f"/>
+    <path d="M40 0C30 12 36 22 26 30C18 38 24 50 14 64" fill="none" stroke="#6e3c15" stroke-width="3"/>
+  </g>
+  <circle cx="32" cy="32" r="29" fill="none" stroke="#2f5a2a" stroke-width="4"/>
+</svg>

@@ -237,6 +237,16 @@ emit the shapes into one SVG, name the movers, write a few keyframe tracks.
 
 ## 4. Per-book assets
 
+**RULE: no text on the preview images.** `cover.jpg` (the shelf card),
+`og.png` and `apple-touch-icon.png` show the picture only: no title, no
+caption bar, no subtitle, no speech-balloon lettering, no page numbers. The
+title already appears next to the image on the shelf and in link previews,
+so lettering on the picture repeats it, and it reads badly at small sizes.
+Text that is part of the drawn subject itself (a number painted on a car) is
+fine; a title laid over the picture is not. This has been broken more than
+once, so check every new or regenerated preview image for it. Some older
+books' `og.png` files still carry titles. Don't copy them.
+
 - **cover** — the shelf card preview. The shelf only ever loads a raster
   **`cover.jpg`** (800×600, JPEG q≈82, ~20–90 KB): never point the manifest
   at an SVG or at code, big vector covers (filters, thousands of paths) made
@@ -251,7 +261,7 @@ emit the shapes into one SVG, name the movers, write a few keyframe tracks.
 - **favicon.svg** — original vector icon for this book's tab.
 - **og image** — social/link preview (1200×630). REQUIRED as `og.png` ONLY
   (no `og.svg` is shipped in any book). Make it however suits the book (a
-  photo crop plus title, or a headless-Chrome screenshot of a temporary SVG
+  photo crop, no title, see the rule above, or a headless-Chrome screenshot of a temporary SVG
   scene that is then thrown away). The og/twitter meta tags and the manifest
   `og` point at `og.png`.
 - **preview.js** — node-only scene for the cover image, built from the
@@ -339,6 +349,14 @@ nothing special, but:
   kind as ONE world (`world.show(i)` on the turn), moves the caption to the
   bottom, and gives worlds with `forward()` / `back()` story steps. Reference:
   `books/longway/`, see `cube-world-books.md`.
+- **Navigation flags** (set in `pages.js`, read by `storybook.js`):
+  `window.BOOK_NAV = 'minimal'` keeps only the back / forward buttons (no
+  first / last buttons, no page count); `window.BOOK_LOOP = true` wraps the
+  last page to the first and back, and never marks a first or last page.
+  Other books are unaffected. Reference: `books/aroundworld/`.
+- **Own layer instead of the book:** a page can hide the CSS book while it is
+  up (body class) and draw on a fixed layer over the stage; reference
+  `books/rocketcat/` (`comic-books.md`).
 - **More three.js / clay styles:** a clay world with camera stops
   (`books/anthill/`, `clay-world-books.md`), realistic wooden toys
   (`books/wherecat/`, `wooden-toy-books.md`), a live town in step pages
@@ -395,6 +413,8 @@ uses the same `pinch.js` on every zoomed view.
 
 - [ ] Every book ships its preview images: `cover.svg` + `cover.jpg` (shelf
   card) and `og.png` (social preview, no `og.svg`), see §4.
+- [ ] No text on `cover.jpg`, `og.png` or `apple-touch-icon.png` (no title,
+  caption bar or lettering), see the rule in §4.
 - [ ] `books/<id>/` folder created with `index.html`, `pages.js`, `cover.jpg` (raster, see §4),
       `favicon.svg`, `og` image, and `assets/js/` character builders.
 - [ ] The book page `<body>` holds **only `<script>` tags**. The shared

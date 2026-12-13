@@ -16,6 +16,8 @@ Each skill is a standalone Markdown guide with a short "when to use" header.
   into a layered, pseudo-3D `data-part` SVG object (the core visual technique).
 - `book-authoring.md` — how to add a new book to the shelf: folder layout,
   manifest entry, per-book assets (favicon, og image, cover), and page roster.
+  Rule for every book: the preview images (`cover.jpg`, `og.png`,
+  `apple-touch-icon.png`) never carry text (no title, caption or lettering).
 - `svg-character-authoring.md` — conventions for drawing original vector
   characters (**detailed & believable, kid-friendly — never flat/minimal**,
   `data-part` grouping, layered gradients/shading, the required per-object click
@@ -87,6 +89,17 @@ Each skill is a standalone Markdown guide with a short "when to use" header.
 - `minichart-books.md` — calm hand-drawn objects in the Minicharts look,
   with only a few pages as charts drawn as the thing (ratios with a visible
   unit); the `planet` book is the reference.
+- `scratch-books.md` — rub the picture to reveal a second version (owner-
+  generated before / after pairs cut and aligned by `tools/scratch-pair.py`);
+  the `hiding` book is the reference.
+- `paper-globe-books.md` — paper-craft landmarks on a small turning globe
+  (three.js, cut sprite sheets, daylight then tap for night, looped minimal
+  navigation); the `aroundworld` book is the reference.
+- `brick-books.md` — one toy-brick world (bricks without logos, actors, a
+  camera stop and an action per page); the `redracer` book is the reference.
+- `comic-books.md` — comic pages drawn in code (ink, halftone, hand
+  lettering, balloons, sound effects), own layer instead of the book, read
+  panel by panel; the `rocketcat` book is the reference.
 
 Books without a style guide of their own (`xmas`, `race`, `reef`, `dino`,
 `seasons`) follow `svg-character-authoring.md` and
