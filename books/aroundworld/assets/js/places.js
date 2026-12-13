@@ -14,7 +14,10 @@
     { art: 'prague', title: 'Prague, Czechia', body: 'The Astronomical Clock on the Old Town Hall has told the time for over 600 years.', ground: 'riverside', biome: 'city', glow: true, effect: 'sparkle' },
     { art: 'vienna', title: 'Vienna, Austria', body: 'St Stephen\u2019s roof is covered in thousands of coloured tiles. The giant wheel has turned since 1897.', ground: 'oldtown', biome: 'city', glow: true, effect: 'sparkle' },
     { art: 'budapest', title: 'Budapest, Hungary', body: 'The Parliament on the river Danube has 691 rooms.', ground: 'riverside', biome: 'city', glow: true, effect: '' },
-    { art: 'kyiv', title: 'Kyiv, Ukraine', body: 'St Michael\u2019s Monastery is famous for its sky-blue walls and golden domes.', ground: 'oldtown', biome: 'green', glow: true, effect: 'sparkle' },
+    // ownTrees: copies of each of the place's own trees (default 3); trees / treeN: the shared
+    // trees from the nature sheet and how many (default: the biome's). Kyiv: its chestnuts
+    // (with the white candles) all round, few others; Japan: sakura everywhere, a few pines.
+    { art: 'kyiv', title: 'Kyiv, Ukraine', body: 'St Michael\u2019s Monastery is famous for its sky-blue walls and golden domes.', ground: 'oldtown', biome: 'green', glow: true, effect: 'sparkle', ownTrees: 9, trees: [0, 1, 3], treeN: 6 },
     { art: 'rome', title: 'Rome, Italy', body: 'The Colosseum is almost 2,000 years old. It could hold about 50,000 people.', ground: 'mediterranean', biome: 'dry', glow: true, effect: '' },
     // groundTurn: the harbour print turned 90 degrees, its water in front of the landmark
     { art: 'malta', title: 'Valletta, Malta', body: 'Valletta is one of the smallest capital cities in Europe, built on a hill by the sea.', ground: 'harbour', groundTurn: true, biome: 'dry', glow: true, effect: 'fireworks' },
@@ -22,7 +25,7 @@
     { art: 'kenya', title: 'Kilimanjaro, Tanzania', body: 'Kilimanjaro is the highest mountain in Africa. There is snow on its top, near the equator.', ground: 'savanna', biome: 'dry', glow: false, effect: 'sparkle' },
     { art: 'india', title: 'Agra, India', body: 'The Taj Mahal is made of white marble that looks pink at dawn and gold at night.', ground: 'garden', biome: 'green', glow: true, effect: '' },
     { art: 'china', title: 'The Great Wall, China', body: 'The Great Wall winds over mountains for thousands of kilometres.', ground: 'terraces', biome: 'green', glow: true, effect: '' },
-    { art: 'japan', title: 'Mount Fuji, Japan', body: 'Mount Fuji is the highest mountain in Japan. In spring the cherry trees bloom.', ground: 'park', biome: 'green', glow: false, effect: 'petals' },
+    { art: 'japan', title: 'Mount Fuji, Japan', body: 'Mount Fuji is the highest mountain in Japan. In spring the cherry trees bloom.', ground: 'park', biome: 'green', glow: false, effect: 'petals', ownTrees: 7, trees: [3, 4], treeN: 5 },
     { art: 'sydney', title: 'Sydney, Australia', body: 'The roofs of the Opera House are covered in more than a million tiles.', ground: 'harbour', groundTurn: true, biome: 'tropical', glow: true, effect: '' },
     { art: 'rio', title: 'Rio de Janeiro, Brazil', body: 'Christ the Redeemer stands on top of a mountain called Corcovado.', ground: 'jungle', biome: 'tropical', glow: true, effect: '' },
     { art: 'peru', title: 'Machu Picchu, Peru', body: 'Machu Picchu was built high in the Andes mountains more than 500 years ago.', ground: 'terraces', biome: 'dry', glow: false, effect: 'sparkle' },

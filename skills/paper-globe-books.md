@@ -54,8 +54,21 @@ place. Reference: `books/aroundworld/` ("Around the World").
   bridges, boats, own non-tree pieces, biome bushes and rocks, then all the
   trees last. These are the place's own (3 of each) and the biome's, doubled
   in `GLOBE_BIOMES.n`, retried smaller (0.75, 0.62) when there is no room.
-  Trees only fill free room and never take a piece's place. Plants may
-  overlap other plants by up to 30% (`PLANT_OVERLAP`), like a grove. Every piece's box must also lie inside the
+  Trees only fill free room and never take a piece's place. Per place,
+  `ownTrees` (copies of each own tree), `trees` and `treeN` (which shared
+  trees, and how many) override the defaults. Japan has 7 of each sakura and
+  5 pines. Kyiv has 9 of its chestnut groups and 6 others. Big pieces keep
+  off paths. Plants try that first, then may stand on paving. On a nearly
+  all-paved ground (Kyiv's old town) the path rule left room for only two
+  trees. Plants may
+  overlap other plants by up to 30% (`PLANT_OVERLAP`), like a grove. The
+  landmark test uses its painted outline: its picture's alpha on a `MASK_N`
+  32 grid, grown by one cell, spread over its screen box. A piece may touch
+  at most 3% (`LAND_OVERLAP`) of the painted building. Blocking the whole box
+  left Kyiv only 8% of the page for pieces; the outline allows about 13%
+  there and 48% in Paris. Own trees retry at 0.72 and 0.58 scale. Walker
+  lanes keep only a narrow strip clear (r 1.3), so trees can stand beside
+  them. Every piece's box must also lie inside the
   view: `VIEW_X` 0.9 at the sides, `VIEW_TOP` 0.94, and above the caption's
   top (`capNdc`) at the bottom. The boxes go through the real camera
   (`camera.project`).

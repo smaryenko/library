@@ -48,6 +48,9 @@ const TURN_T = 4.2, NEXT_RISE_AT = 0.55;
 // pieces are pulled apart: on screen a piece may cover another by at most this share of the
 // smaller one (first try, then a looser second try); nothing may overlap the landmark at all
 const OVERLAP = 0.08, OVERLAP_LOOSE = 0.25, PLANT_OVERLAP = 0.3;
+// the landmark is tested against its painted outline (MASK_N grid), not its box: a piece may
+// touch at most LAND_OVERLAP of its own box to the painted building
+const MASK_N = 32, LAND_OVERLAP = 0.03;
 // every piece stays inside the view (screen units -1..1): off the side edges, below the top,
 // and above the caption's top (capNdc) by VIEW_BOTTOM
 const VIEW_X = 0.9, VIEW_TOP = 0.94, VIEW_BOTTOM = 0.04;
@@ -76,6 +79,8 @@ const LANE_TRY = [10, 6, 3, 0, -3, -7, -10, -14, -20, -27, -31];
 const MIN_RUN = 0.12;
 const MAX_WALKERS = 6;
 const COUNT = TIER === 0 ? 0.6 : 1;
+const TREE_K = 0.8;                  // every tree count (own copies and shared trees) times this
+const BUSH_K = 0.8;                  // the shared bushes' count times this
 const YAW_CAM_Z = 70;
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -117,6 +122,33 @@ function texture(uri, repeat) {
     im.src = uri;
   }));
   return texCache.get(k);
+}
+
+// the landmark's outline: its picture's alpha on a MASK_N x MASK_N grid (row 0 = top), grown by
+// one cell so pieces keep a little clear of its edges. All ones if the picture can't be read.
+const maskCache = new Map();
+async function maskOf(src) {
+  if (maskCache.has(src)) return maskCache.get(src);
+  const N = MASK_N, m = new Uint8Array(N * N).fill(1);
+  const tex = await texture(src), im = tex && tex.userData.img;
+  if (im) {
+    try {
+      const c = G.canvas(N, N), x = c.getContext('2d');
+      x.drawImage(im, 0, 0, N, N);
+      const d = x.getImageData(0, 0, N, N).data, raw = new Uint8Array(N * N);
+      for (let i = 0; i < N * N; i++) raw[i] = d[i * 4 + 3] > 60 ? 1 : 0;
+      for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+        let v = 0;
+        for (let b = -1; b <= 1 && !v; b++) for (let a = -1; a <= 1 && !v; a++) {
+          const ii = i + a, jj = j + b;
+          if (ii >= 0 && jj >= 0 && ii < N && jj < N && raw[jj * N + ii]) v = 1;
+        }
+        m[j * N + i] = v;
+      }
+    } catch (e) { /* unreadable: keep the whole box */ }
+  }
+  maskCache.set(src, m);
+  return m;
 }
 
 // ---- small textures made in code ---------------------------------------------------
@@ -394,14 +426,35 @@ function makeGlobe(renderer) {
     const isPlant = t => t === 't' || t === 'b' || t === 'r';
     const clash = (sx, z, w, h, limit = OVERLAP, tag = '') => {
       const r = screenRect(sx, z, w, h);
-      return !inView(r) || rects.some(o => share(r, o.r) > (o.land ? 0 : isPlant(tag) && isPlant(o.tag) ? Math.max(limit, PLANT_OVERLAP) : limit));
+      return !inView(r) || rects.some(o => o.mask ? landCover(r, o) > LAND_OVERLAP : share(r, o.r) > (isPlant(tag) && isPlant(o.tag) ? Math.max(limit, PLANT_OVERLAP) : limit));
     };
+    // How much of box a lies on the landmark's PAINTED outline (its picture's alpha, on a
+    // MASK_N grid spread over its screen box), as a share of a. The empty sky round the domes
+    // and the ground beside the building are free: blocking the landmark's whole box left only
+    // a thin strip at each side (2.5% of the page) and the trees found no room.
+    function landCover(a, o) {
+      const b = o.r, N = MASK_N, cw = (b.x1 - b.x0) / N, chh = (b.y1 - b.y0) / N;
+      const i0 = Math.max(0, Math.floor((a.x0 - b.x0) / cw)), i1 = Math.min(N - 1, Math.floor((a.x1 - b.x0) / cw));
+      const j0 = Math.max(0, Math.floor((b.y1 - a.y1) / chh)), j1 = Math.min(N - 1, Math.floor((b.y1 - a.y0) / chh));
+      if (i1 < i0 || j1 < j0) return 0;
+      let cov = 0;
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+        if (!o.mask[j * N + i]) continue;
+        const cx0 = b.x0 + i * cw, cy1 = b.y1 - j * chh;
+        const ix = Math.min(a.x1, cx0 + cw) - Math.max(a.x0, cx0), iy = Math.min(a.y1, cy1) - Math.max(a.y0, cy1 - chh);
+        if (ix > 0 && iy > 0) cov += ix * iy;
+      }
+      return cov / Math.max(1e-6, (a.x1 - a.x0) * (a.y1 - a.y0));
+    }
+    // Big pieces keep off the paths. Plants try that first, then may stand on paving too: on
+    // grounds that are nearly all paved (Kyiv's old town) no tree found room off the paths.
     function spot(where, r, zr, sxr = [-0.94, 0.94], tries = 160, h = r * 2, tag = '') {
-      for (const limit of [OVERLAP, OVERLAP_LOOSE]) for (let k = 0; k < tries; k++) {
+      const passes = isPlant(tag) ? [[OVERLAP, false], [OVERLAP, true], [OVERLAP_LOOSE, true]] : [[OVERLAP, false], [OVERLAP_LOOSE, false]];
+      for (const [limit, onPath] of passes) for (let k = 0; k < tries; k++) {
         const z = lerp(zr[0], zr[1], rnd()), sx = lerp(sxr[0], sxr[1], rnd()), x = sx * HALF_W;
         if (!fits(x, z, r) || clash(sx, z, r * 2, h, limit, tag)) continue;
         if (where === 'water') { if (anyUnder(sx, z, r, t => t !== 'w', 0.6)) continue; }
-        else if (where === 'land') { if (anyUnder(sx, z, r, isW)) continue; if (hasPath && r > 1.5 && near(sx, z, Math.max(r, 1.2), t => t === 'p')) continue; }
+        else if (where === 'land') { if (anyUnder(sx, z, r, isW)) continue; if (!onPath && hasPath && r > 1.5 && near(sx, z, Math.max(r, 1.2), t => t === 'p')) continue; }
         else if (where === 'beside') { if (anyUnder(sx, z, r, isW)) continue; if (hasPath && !near(sx, z, Math.max(r, 1.2) + 3.2, t => t === 'p')) continue; }
         return { sx, z, x };
       }
@@ -442,15 +495,15 @@ function makeGlobe(renderer) {
       const sc = o.scale || 1, cw = spec.hu * spec.w / spec.h * sc;
       used.push({ x: sp.x, z: sp.z, r: cw * 0.5 });
       // walkers move, so their lanes keep only the ground clear (used), not the view
-      if (!o.walk) rects.push({ r: screenRect(sp.sx, sp.z, cw, spec.hu * sc), land: !!o.land, tag: spec.tag });
+      if (!o.walk) rects.push({ r: screenRect(sp.sx, sp.z, cw, spec.hu * sc), land: !!o.land, tag: spec.tag, mask: o.land ? landMask : null });
     }
     const half = spec => spec.hu * spec.w / spec.h * 0.5;
     // 1 the landmark: always in the very middle of the page, facing straight out
     const L = art.landmark;
+    const landMask = await maskOf(L.src);         // its painted outline, for the overlap tests
+    if (s.gen !== gen) return;
     const LZ = 4;
     add(L, { sx: 0, z: LZ, x: 0 }, { land: true });
-    // a little margin round the landmark's box, so pieces keep clear of its edges too
-    { const r = rects[rects.length - 1].r, mx = (r.x1 - r.x0) * 0.03, my = (r.y1 - r.y0) * 0.03; Object.assign(r, { x0: r.x0 - mx, x1: r.x1 + mx, y0: r.y0 - my, y1: r.y1 + my }); }
     // 2 the walkers, each once, on their lanes: the longest dry run that keeps clear of the
     // landmark (they walk round it, at its sides or behind its view, never across it)
     const local = art.pieces;
@@ -485,7 +538,9 @@ function makeGlobe(renderer) {
       if (!best) return;
       const x0 = (best[0] + 0.01) * HALF_W, x1 = (best[1] - 0.01) * HALF_W, x = lerp(x0, x1, rnd());
       add(spec, { sx: x / HALF_W, z, x }, { walk: { x, z, x0, x1, dir: rnd() < 0.5 ? 1 : -1, v: (WALK[spec.tag] || 1.4) * (0.85 + rnd() * 0.3), walked: rnd() * 10, pause: 0 } });
-      for (let lx = x0 - 1; lx <= x1 + 1; lx += 2.2) used.push({ x: lx, z, r: 2.2 });
+      // the lane keeps a narrow strip clear (it used to reserve 2.2 each side: on the crowded
+      // sides of a big landmark the lanes took the room the trees needed)
+      for (let lx = x0 - 1; lx <= x1 + 1; lx += 1.6) used.push({ x: lx, z, r: 1.3 });
     });
     // 3 bridges across the water, then boats on it
     if (hasWater) local.filter(p => bridgeSet.has(p)).forEach(spec => { const sp = bridgeSpot(half(spec), spec.hu); if (sp) add(spec, sp); });
@@ -501,17 +556,21 @@ function makeGlobe(renderer) {
     // free room that is left, they never take a piece's place.
     const ownPiece = (spec, sc0 = 0.92) => {
       const where = spec.tag === 'l' || spec.tag === 'v' ? 'beside' : 'land';
-      const sc = sc0 + rnd() * 0.16;
-      const sp = spot(where, half(spec) * sc, [-42, 16], undefined, 160, spec.hu * sc, spec.tag) || spot('land', half(spec) * sc, [-46, 18], undefined, 160, spec.hu * sc, spec.tag);
-      if (sp) add(spec, sp, { flip: rnd() < 0.5, scale: sc });
+      // a tree that finds no room tries again smaller (Kyiv's chestnut group is 8.5 wide)
+      for (const sc of spec.tag === 't' ? [sc0 + rnd() * 0.16, 0.72, 0.58] : [sc0 + rnd() * 0.16]) {
+        const sp = spot(where, half(spec) * sc, [-42, 16], undefined, 160, spec.hu * sc, spec.tag) || spot('land', half(spec) * sc, [-46, 18], undefined, 160, spec.hu * sc, spec.tag);
+        if (sp) { add(spec, sp, { flip: rnd() < 0.5, scale: sc }); return; }
+      }
     };
     const own = local.filter(p => 'tbrslv'.includes(p.tag) && !bridgeSet.has(p));
     own.filter(p => p.tag !== 't').forEach(spec => ownPiece(spec));
     // 5 shared plants for the biome
     const B = BIOMES[place.biome] || BIOMES.green;
     const plants = k => {
-      const list = B[k]; if (!nat || !list.length) return;
-      const count = Math.round(B.n[['trees', 'bushes', 'rocks'].indexOf(k)] * COUNT);
+      // a place may choose its own shared trees and their number (place.trees / place.treeN)
+      const list = k === 'trees' && place.trees ? place.trees : B[k]; if (!nat || !list.length) return;
+      const n = k === 'trees' && place.treeN != null ? place.treeN : B.n[['trees', 'bushes', 'rocks'].indexOf(k)];
+      const count = Math.round(n * COUNT * (k === 'trees' ? TREE_K : k === 'bushes' ? BUSH_K : 1));
       for (let i = 0; i < count; i++) {
         const spec = nat.pieces[list[Math.floor(rnd() * list.length)]]; if (!spec) continue;
         // a tree that finds no room tries again a little smaller
@@ -522,8 +581,10 @@ function makeGlobe(renderer) {
       }
     };
     plants('bushes'); plants('rocks');
-    // 6 the trees: the place's own (three of each), then the biome's
-    own.filter(p => p.tag === 't').forEach(spec => { for (let i = 0; i < 3; i++) ownPiece(spec); });
+    // 6 the trees: the place's own (place.ownTrees of each, default 3; taken in turns so every
+    // kind gets its share of the room), then the shared ones
+    const ownTrees = own.filter(p => p.tag === 't'), nOwn = Math.max(1, Math.round((place.ownTrees || 3) * COUNT * TREE_K));
+    for (let i = 0; i < nOwn; i++) ownTrees.forEach(spec => ownPiece(spec, i < 3 ? 0.92 : 0.8));
     plants('trees');
     await Promise.all(jobs);
     if (s.gen !== gen) return;
