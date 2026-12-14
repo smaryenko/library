@@ -1,8 +1,8 @@
 # Book: motorcycles — Motorbikes and More
-A non-fiction book in the style of `books/trains` and `books/cars`: 24 real
+A non-fiction book in the style of `books/trains` and `books/cars`: 25 real
 colour photos turned into pop-up cut-outs (`skills/photo-cutout-books.md`), in
 parts: Everyday rides; Big road bikes; Helpers; Racing; Three wheels; Pedals,
-plugs and big tyres (bicycle, recumbent trike, velomobile, electric kick
+plugs and big tyres (bicycle, tandem bike, recumbent trike, velomobile, electric kick
 scooter, quad bike, dune buggy). Each part's first page says what it is about;
 the last page asks "where next?".
 ## Contents

@@ -81,7 +81,8 @@ function defs(u) {
     rad(`${u}-honey`, [[0, '#ffd77a', 0.95], [0.7, '#e09a1a', 0.9], [1, '#a5600a', 0.9]]),
     `<pattern id="${u}-check" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="#fbf4ea"/><rect width="7" height="14" fill="#d44a3c" opacity=".55"/><rect width="14" height="7" fill="#d44a3c" opacity=".55"/></pattern>`,
     rad(`${u}-vig`, [[0, '#fff1d6', 0.16], [0.55, '#000', 0], [1, '#140800', 0.5]], 0.45, 0.4, 0.78),
-    rad(`${u}-lensSheen`, [[0, '#ffffff', 0.3], [0.45, '#ffffff', 0.04], [0.86, '#000', 0], [1, '#0a1418', 0.32]], 0.36, 0.3, 0.75),
+    // a faint glint only: a stronger white veil read as blur over the photos
+    rad(`${u}-lensSheen`, [[0, '#ffffff', 0.08], [0.4, '#ffffff', 0], [0.9, '#000', 0], [1, '#0a1418', 0.12]], 0.36, 0.3, 0.75),
     lin(`${u}-rim`, [[0, '#fff0b0'], [0.25, '#e1b347'], [0.55, '#8f6418'], [0.8, '#d8aa45'], [1, '#5a3c0c']], 1, 1),
     lin(`${u}-handle`, [[0, '#7a4424'], [0.35, '#5a2e14'], [0.7, '#3a1a08'], [1, '#22100a']], 1, 0)
   ].join('');
@@ -774,6 +775,27 @@ Object.assign(ITEMS, {
 // the ticket's printed engine must stay almost uncovered
 Object.assign(ITEMS.ticket, { feature: [-0.45, 0.85], featureMax: 0.2 });
 
+// big flat things that only exist as photos (sprites.js, the 1024 px sheets):
+// they cover the wood under the rest. d() is a plain fallback shape.
+const photoOnly = (rx, ry, h, turn, col) => ({ r: [rx, ry], h, turn, d() { return rect(-rx, -ry, 2 * rx, 2 * ry, 8, col); } });
+Object.assign(ITEMS, {
+  cuttingBoard: photoOnly(92, 52, 0.25, 40, '#b88a52'),
+  bakingTray: photoOnly(88, 62, 0.2, 30, '#b8b8b4'),
+  teaTowel: photoOnly(60, 74, 0.12, 40, '#ece8dc'),
+  breadBasket: photoOnly(76, 76, 0.6, 90, '#c09050'),
+  paperBag: photoOnly(56, 78, 0.15, 40, '#c49a68'),
+  apron: photoOnly(66, 82, 0.12, 30, '#2a3048'),
+  coat: photoOnly(70, 84, 0.3, 30, '#a87c50'),
+  holdall: photoOnly(92, 64, 0.8, 40, '#7a4a2a'),
+  openBook: photoOnly(92, 62, 0.2, 40, '#f2ead6'),
+  blotter: photoOnly(92, 68, 0.1, 30, '#2e5a3a'),
+  tablecloth: photoOnly(80, 70, 0.1, 40, '#f4f2ec'),
+  beachTowel: photoOnly(84, 54, 0.15, 40, '#3a7ac0'),
+  sunHat: photoOnly(78, 78, 0.5, 90, '#d6b070'),
+  crate: photoOnly(86, 62, 0.8, 30, '#d6b888'),
+  seedTray: photoOnly(84, 58, 0.5, 30, '#2a2a2a')
+});
+
 // ---- colour variety -------------------------------------------------------------------
 // Made things whose colour could be anything: on every table each gets its
 // own hue from PAINT_HUES (so the pile is not all one palette). Natural
@@ -847,70 +869,70 @@ const SETS = {
       'flourSack', 'sugarJar', 'cup', 'butterDish', 'cookie', 'cupcake', 'cherries', 'pipingBag', 'measuringCup', 'ovenGlove', 'rosemary',
       'weight', 'cutter', 'honeyJar', 'honeyDipper', 'strawberry', 'cinnamon', 'napkin', 'lemon', 'pastryBrush', 'sugarCubes'],
     extras: ['egg', 'cookie', 'strawberry', 'roll', 'cherries'],
-    base: ['napkin', 'flourSack', 'napkin', 'boule', 'ovenGlove', 'butterDish']
+    base: ['cuttingBoard', 'bakingTray', 'teaTowel', 'breadBasket', 'paperBag', 'apron', 'napkin', 'flourSack']
   },
   station: {
     avoid: 0, clue: 'ribbon', clueSize: 0.72, lookalikes: [],
     items: ['suitcase', 'umbrella', 'newspaper', 'pocketWatch', 'gloves', 'bowlerHat', 'postcard', 'sandwich', 'apple', 'thermos', 'scarf',
       'coins', 'glasses', 'pen', 'book', 'cup', 'teaspoon', 'cookie', 'roll', 'lemon', 'sugarCubes', 'mapSheet'],
     extras: ['coins', 'apple', 'pen', 'postcard', 'coins'],
-    base: ['newspaper', 'scarf', 'mapSheet', 'postcard', 'napkin', 'newspaper']
+    base: ['coat', 'holdall', 'newspaper', 'mapSheet', 'scarf', 'openBook', 'paperBag']
   },
   park: {
     avoid: 0, clue: 'candle', clueSize: 0.88, lookalikes: [],
     items: ['kite', 'football', 'sunglasses', 'daisy', 'frisbee', 'sandwich', 'apple', 'banana', 'juiceBox', 'toyCar', 'teddy', 'bucket',
       'leaf', 'pinecone', 'book', 'cap', 'waterBottle', 'strawberry', 'cherries', 'cookie', 'napkin'],
     extras: ['leaf', 'daisy', 'pinecone', 'apple', 'leaf'],
-    base: ['blanket', 'newspaper', 'scarf', 'napkin', 'blanket']
+    base: ['blanket', 'beachTowel', 'sunHat', 'blanket', 'newspaper', 'teaTowel']
   },
   partyshop: {
     avoid: 45, clue: 'brassKey', clueSize: 0.7, lookalikes: [],
     items: ['balloon', 'mask', 'partyHat', 'garland', 'sweets', 'giftBox', 'lollipop', 'streamer', 'blower', 'cupcake', 'cookie', 'sugarJar',
       'tissue', 'candleDecoy', 'crayon', 'coins', 'scarf'],
     extras: ['sweets', 'balloon', 'giftBox', 'streamer', 'sweets'],
-    base: ['tissue', 'garland', 'napkin', 'tissue', 'newspaper']
+    base: ['tablecloth', 'paperBag', 'tissue', 'napkin', 'tablecloth', 'crate']
   },
   harbour: {
     avoid: 215, clue: 'blueFeather', clueSize: 0.74, lookalikes: [],
     items: ['rope', 'shell', 'starfish', 'fish', 'buoy', 'compass', 'hook', 'crab', 'bottle', 'anchor', 'pebble', 'sailorCap', 'mapSheet',
       'lemon', 'sandwich', 'thermos', 'gloves', 'coins', 'pocketWatch'],
     extras: ['shell', 'pebble', 'fish', 'starfish', 'shell'],
-    base: ['net', 'canvas', 'mapSheet', 'net', 'canvas']
+    base: ['net', 'crate', 'mapSheet', 'sunHat', 'net', 'canvas']
   },
   fair: {
     avoid: 45, clue: 'mapPiece', clueSize: 0.66, lookalikes: [],
     items: ['hoopla', 'rosette', 'duck', 'teddy', 'candyFloss', 'ticketRoll', 'popcorn', 'balloon', 'toyCar', 'football', 'blower', 'coins',
       'lollipop', 'sweets', 'mask', 'partyHat', 'streamer', 'juiceBox', 'cap'],
     extras: ['hoopla', 'duck', 'sweets', 'coins', 'hoopla'],
-    base: ['blanket', 'garland', 'blanket', 'garland']
+    base: ['blanket', 'crate', 'tablecloth', 'blanket', 'paperBag']
   },
   museum: {
     avoid: 218, clue: 'libraryCard', clueSize: 0.7, lookalikes: [],
     items: ['ammonite', 'crystal', 'oldCoin', 'globe', 'shell', 'starfish', 'arrowhead', 'vase', 'tooth', 'butterfly', 'bone', 'pocketWatch',
       'compass', 'glasses', 'whiteFeather', 'greyFeather', 'pebble', 'book'],
     extras: ['oldCoin', 'arrowhead', 'ammonite', 'tooth', 'oldCoin'],
-    base: ['velvet', 'velvet']
+    base: ['velvet', 'openBook', 'mapSheet', 'blotter', 'crate']
   },
   library: {
     avoid: 68, clue: 'dogBall', clueSize: 0.92, lookalikes: [],
     items: ['book', 'glasses', 'teaCup', 'pen', 'pencil', 'bookmark', 'inkwell', 'envelope', 'notebook', 'cookie', 'pocketWatch', 'receipt',
       'newspaper', 'postcard', 'teaspoon', 'sugarCubes', 'candleDecoy'],
     extras: ['book', 'book', 'pencil', 'bookmark', 'book'],
-    base: ['newspaper', 'mapSheet', 'velvet', 'notebook', 'newspaper']
+    base: ['openBook', 'blotter', 'newspaper', 'coat', 'mapSheet', 'openBook']
   },
   garden: {
     avoid: 45, clue: 'starEnvelope', clueSize: 0.62, lookalikes: [],
     items: ['flowerPot', 'trowel', 'wateringCan', 'carrot', 'tomato', 'gloves', 'snail', 'leaf', 'daisy', 'pinecone', 'ladybird',
       'twine', 'pebble', 'apple', 'bucket', 'banana'],
     extras: ['leaf', 'daisy', 'ladybird', 'carrot', 'leaf'],
-    base: ['canvas', 'blanket', 'canvas']
+    base: ['seedTray', 'crate', 'blanket', 'sunHat', 'paperBag', 'seedTray']
   },
   townhall: {
     avoid: 30, clue: 'miniCake', clueSize: 0.8, lookalikes: [],
     items: ['giftBox', 'plate', 'crayon', 'partyHat', 'balloon', 'garland', 'sweets', 'lollipop', 'streamer', 'blower', 'napkin',
       'juiceBox', 'fork', 'strawberry', 'cherries', 'teaspoon', 'candle', 'tissue'],
     extras: ['giftBox', 'plate', 'sweets', 'balloon', 'giftBox'],
-    base: ['tissue', 'napkin', 'garland', 'tissue', 'blanket']
+    base: ['tablecloth', 'napkin', 'teaTowel', 'tablecloth', 'blanket', 'cuttingBoard']
   }
 };
 

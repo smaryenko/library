@@ -27,13 +27,13 @@ const { f, stops, ell, rect, circ, dynDefs, defs, paint, brighten, pickHue, ITEM
 
 // ---- tune by eye -------------------------------------------------------------
 const W = 1200, H = 800;                 // scene (viewBox) size: one page, 3:2 like the train photos
-const COLS = 15, ROWS = 9, JITTER = 0.5; // the jittered grid the objects are spread on (cells < objects: they overlap)
+const COLS = 17, ROWS = 10, JITTER = 0.5; // the jittered grid the objects are spread on (cells < objects: they overlap)
 const OBJ_SCALE = 1.4;                   // all objects drawn this much bigger (packs the table)
 const SIZE_VAR = 0.15;                   // object size +- 15 %
-const OBJECTS = 135;                     // total in the pile, clue included
+const OBJECTS = 170;                     // total in the pile, clue included
 // a first layer of flat things (set.base: cloths, cards, sacks, maps) laid
 // edge to edge so no bare table shows between the rest
-const BASE_COLS = 6, BASE_ROWS = 4, BASE_SCALE = 1.9;
+const BASE_COLS = 7, BASE_ROWS = 5, BASE_SCALE = 1.9;
 const FLAT_LOW = 0.9;                    // flat things (paper, cloth) tend to lie under the rest
 const CLUE_SIZE = 0.64;                  // default clue scale (set.clueSize): 0.5 was lost, 0.78 too obvious for the ticket
 const CLUE_SHRINK = 0.06;                // the clue gets this much smaller by the last place (harder)
@@ -44,7 +44,10 @@ const EDGE = 0.05;                       // the clue keeps this far from the tab
 // phones: the table is small on screen, so the glass is bigger and zooms more
 const SMALL = matchMedia('(max-width: 760px), (max-height: 500px)').matches;
 const LENS_R = SMALL ? 250 : 170;        // glass radius (scene units)
-const ZOOM = SMALL ? 2.8 : 2.0;          // magnification inside the glass
+const ZOOM = SMALL ? 2.2 : 1.6;          // magnification inside the glass (lower = the photos stay crisper)
+const SHARPEN = 0.6;                     // sharpen filter strength inside the glass (0 = off)
+const LENS_CONTRAST = 1.08;              // ...and a little more contrast there
+function sharpKernel(k) { return `0 ${-k} 0 ${-k} ${1 + 4 * k} ${-k} 0 ${-k} 0`; }
 const SPRING_K = 260, SPRING_C = 26;     // lens follow spring (stiffness, damping)
 const WOBBLE_K = 420, WOBBLE_C = 9, WOBBLE_KICK = 6;   // wrong pick: the glass shakes (rad/s kick)
 const STOP_SPEED = 30, STOP_MS = 150;    // "stopped" = slower than this for this long
@@ -140,10 +143,10 @@ function scatter(set, R) {
       x: (c + 0.5) * bw + (R() * 2 - 1) * 0.3 * bw, y: (r + 0.5) * bh + (R() * 2 - 1) * 0.3 * bh });
   }
   objs.unshift(...shuffle(base, R));
-  // colours: look-alikes stay as drawn (they must look like the clue); made
-  // things get a hue of their own (objects.js PAINT), away from the clue's
+  // look-alikes: same kind as the clue, shown in another photo version
   const look = new Set(S.lookalikes);
-  objs.forEach(o => { if (look.has(o.kind)) o.keep = true; else if (ITEMS[o.kind].paint) o.hue = pickHue(R, S.avoid); });
+  // (no recolouring any more: photo versions give the variety, see spriteArt)
+  objs.forEach(o => { if (look.has(o.kind)) o.keep = true; });
   // the clue: anywhere off the edge, at a depth where it is well hidden
   // (MIN_COVER..MAX_COVER under other things) (best try kept as fallback)
   const k = Math.max(0, ORDER.indexOf(set)) / Math.max(1, ORDER.length - 1);
@@ -176,16 +179,45 @@ function scatter(set, R) {
 }
 
 // ---- drawing a layout -------------------------------------------------------------------
+// photo sprites (sprites.js, cut from real-looking product photos): each
+// thing is one of its 2-4 photo versions in its natural colours, fitted to
+// its ITEMS footprint; each version used goes once into <defs> and is <use>d.
+// A kind without sprites falls back to its drawing.
+const SPRITES = window.DETECTIVE_SPRITES || {};
+const MAX_UP = 1.6;                      // most a sprite pixel is enlarged on the table
+const SPRITE_FIT = 1.08;                 // sprite box vs the footprint ellipse's box
+function spriteArt(u, o, R, used) {
+  const v = SPRITES[o.kind];
+  if (!v || !v.length) return null;
+  // the clue is always its sheet's first version: the one that matches the
+  // task text (the red ribbon, the yellow tennis ball, the white envelope)
+  if (o.clue && o.v == null) o.v = 0;
+  let k = o.v != null ? o.v : Math.floor(R() * v.length);
+  if (o.v == null && o.avoidV != null && v.length > 1 && k === o.avoidV) k = (k + 1) % v.length;   // a look-alike: not the clue's own version
+  o.v = k;
+  const sp = v[k], it = ITEMS[o.kind];
+  // the sheets are low resolution (~100 px a thing): never blow a photo up
+  // more than MAX_UP on the table (its own scale o.s included); it lies smaller instead
+  const sc = Math.min(Math.min(2 * it.r[0] / sp.w, 2 * it.r[1] / sp.h) * SPRITE_FIT, MAX_UP / o.s);
+  const id = `${u}-sp-${o.kind}-${k}`;
+  if (!used.has(id)) used.set(id, `<image id="${id}" width="${sp.w}" height="${sp.h}" href="${sp.src}"/>`);
+  const art = `<use href="#${id}" transform="scale(${f(sc * 1000) / 1000}) translate(${f(-sp.w / 2)} ${f(-sp.h / 2)})"/>`;
+  return art;
+}
 function drawObjects(u, objs, R) {
-  return objs.map((o, i) => {
+  const used = new Map(), clue = objs.find(o => o.clue);
+  if (clue) spriteArt(u, clue, R, used);                          // the clue's version first: look-alikes avoid it
+  objs.forEach(o => { if (!o.clue && clue && o.kind === clue.kind) o.avoidV = clue.v; });
+  const body = objs.map((o, i) => {
     const it = ITEMS[o.kind], tf = `translate(${f(o.x)} ${f(o.y)}) rotate(${f(o.rot)}) scale(${f(o.s * 100) / 100})`;
     const sh = `<g transform="translate(${f(o.x + SHADOW[0] * it.h * o.s)} ${f(o.y + SHADOW[1] * it.h * o.s)}) rotate(${f(o.rot)}) scale(${f(o.s * 100) / 100})">${ell(0, 0, it.r[0] * 1.06, it.r[1] * 1.08, `url(#${u}-sh)`)}</g>`;
-    let art = it.d(u, DK.rng(Math.floor(R() * 1e6) + i));
-    if (!o.clue && !o.keep) art = o.hue != null ? paint(u, art, o.hue) : brighten(u, art);
+    let art = spriteArt(u, o, R, used);
+    if (art == null) art = it.d(u, DK.rng(Math.floor(R() * 1e6) + i));   // no photo: the drawing, as drawn (no recolouring)
     if (!o.clue) return sh + `<g transform="${tf}">${art}</g>`;
     return sh + `<g class="dt-clue" transform="translate(${f(o.x)} ${f(o.y)})">` +
       `<g class="dt-clue-in"><g transform="rotate(${f(o.rot)}) scale(${f(o.s * 100) / 100})">${art}</g></g></g>`;
-  }).join('') + clueRings(objs.find(o => o.clue));
+  }).join('');
+  return `<defs>${[...used.values()].join('')}</defs>` + body + clueRings(clue);
 }
 // the hint / found rings: over the whole pile, so things on top don't hide them
 function clueRings(o) {
@@ -240,10 +272,15 @@ function mount(ph) {
   live.tabIndex = 0;
   live.setAttribute('role', 'application');
   live.setAttribute('aria-label', 'A table covered with things, and a magnifying glass. Drag the glass, then tap inside it to pick. Arrow keys move it, Enter looks.');
-  const world = sepia(table(u, R) + drawObjects(u, objs, R), SEPIA), glass = lensArt(u);
+  // the sepia print stays on the table only: the things keep their photo colours
+  const world = sepia(table(u, R), SEPIA) + drawObjects(u, objs, R), glass = lensArt(u);
   live.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
     <defs>${sepia(defs(u) + dynDefs(u), SEPIA)}<clipPath id="${u}-lc" clipPathUnits="userSpaceOnUse"><circle id="${u}-lcc" r="${LENS_R}" cx="${cx0}" cy="${cy0}"/></clipPath>
-      <clipPath id="${u}-tc"><rect width="${W}" height="${H}" rx="14"/></clipPath></defs>
+      <clipPath id="${u}-tc"><rect width="${W}" height="${H}" rx="14"/></clipPath>
+      <filter id="${u}-sharp" filterUnits="userSpaceOnUse" x="${cx0 - LENS_R}" y="${cy0 - LENS_R}" width="${2 * LENS_R}" height="${2 * LENS_R}" color-interpolation-filters="sRGB">
+        <feConvolveMatrix order="3" preserveAlpha="true" kernelMatrix="${sharpKernel(SHARPEN)}"/>
+        <feComponentTransfer><feFuncR type="linear" slope="${LENS_CONTRAST}" intercept="${f((1 - LENS_CONTRAST) / 2 * 100) / 100}"/><feFuncG type="linear" slope="${LENS_CONTRAST}" intercept="${f((1 - LENS_CONTRAST) / 2 * 100) / 100}"/><feFuncB type="linear" slope="${LENS_CONTRAST}" intercept="${f((1 - LENS_CONTRAST) / 2 * 100) / 100}"/></feComponentTransfer>
+      </filter></defs>
     <g clip-path="url(#${u}-tc)">
       <g id="${u}-world">${world}</g>
     </g>
@@ -257,7 +294,13 @@ function mount(ph) {
   const use = document.createElementNS(NS, 'use');
   use.setAttribute('href', `#${u}-world`);
   use.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', `#${u}-world`);
-  view.appendChild(use);
+  // the zoomed photos get a sharpen filter, only over the glass's own box
+  // (the region follows the glass, so it costs the lens area, not the table)
+  const sharpG = document.createElementNS(NS, 'g');
+  sharpG.setAttribute('filter', `url(#${u}-sharp)`);
+  sharpG.appendChild(use);
+  view.appendChild(sharpG);
+  const sharpF = svg.getElementById(`${u}-sharp`);
   const sheen = document.createElementNS(NS, 'circle');
   sheen.setAttribute('r', LENS_R); sheen.setAttribute('fill', `url(#${u}-lensSheen)`);
   view.appendChild(sheen);
@@ -296,6 +339,7 @@ function mount(ph) {
     shadow.setAttribute('transform', `translate(${f(x)} ${f(y)}) rotate(${f(w)})`);
     sheen.setAttribute('cx', f(x)); sheen.setAttribute('cy', f(y));
     clipC.setAttribute('cx', f(x)); clipC.setAttribute('cy', f(y));
+    sharpF.setAttribute('x', f(x - LENS_R)); sharpF.setAttribute('y', f(y - LENS_R));
     use.setAttribute('transform', `translate(${f(x)} ${f(y)}) scale(${ZOOM}) translate(${f(-x)} ${f(-y)})`);
   }
   function frame(now) {
