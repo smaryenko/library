@@ -539,6 +539,20 @@
   function mushroomSmall(x, y) {
     return `<path d="M${x - 2} ${y} V${y - 10} H${x + 2} V${y}Z" fill="#f2e8d4"/><path d="M${x - 8} ${y - 9} C${x - 8} ${y - 18} ${x + 8} ${y - 18} ${x + 8} ${y - 9}Z" fill="#c8884a"/>`;
   }
+  // The pond (ground u, v): set further back than before, so the grass strip
+  // along the near edge no longer hides its front and the duck can sit in it
+  // (characters stand at v <= 650). `duck` / `frog`: where the swimmers go.
+  // POND is in standing-piece coordinates (u, v, as in pages.js). The printed
+  // ground is laid on the tilted paper, which doesn't share that v: a piece
+  // standing at v sits over printed row ~ PRINT_V(v) (read off the rendered
+  // page: the trunk at v 450 stands on printed row ~650, the duck at v 590
+  // on ~710). The pond is printed there, so it lies under the swimmers.
+  const PRINT_V = v => 455 + v * 0.43;
+  // the puddle page (standing coordinates, like POND): the big one under
+  // Bunny's hop, a small one where Robin bathes
+  const PUDDLES = [{ u: 1110, v: 545, rx: 150, ry: 70, splash: true }, { u: 470, v: 600, rx: 105, ry: 55 }];
+  const POND = { u: 820, v: 580, rx: 400, ry: 105, duck: [1010, 600], frog: [600, 610] };
+  const inPondAt = (gu, gv, pad) => ((gu - POND.u) / (POND.rx + (pad || 0))) ** 2 + ((gv - POND.v) / (POND.ry + (pad || 0) * 0.3)) ** 2 < 1;
   // keep clear of the trunk, the path and the places characters stand
   const DECOR_SPOTS = [[230, 520], [420, 760], [300, 700], [1380, 760], [1490, 640], [150, 610], [1180, 770], [640, 780], [990, 780], [560, 470], [1100, 450], [1450, 500], [330, 470], [1290, 700]];
   function decor(u, mode, kind, seed) {
@@ -546,8 +560,8 @@
     const kinds = ['mushroom', 'stone', 'fern', 'clump', 'wildflowers', 'clump', 'mushroom', 'fern', 'stone', 'wildflowers', 'clump', 'fern', 'wildflowers', 'stone'];
     let sh = '', art = '';
     DECOR_SPOTS.forEach(([gu, gv], i) => {
-      if (kind === 'pond' && gv > 600 && gu > 440 && gu < 1160) return;
-      if (kind === 'puddle' && Math.hypot(gu - 1110, (gv - 640) * 3) < 220) return;
+      if (kind === 'pond' && inPondAt(gu, gv, 60)) return;
+      if (kind === 'puddle' && PUDDLES.some(p => ((gu - p.u) / (p.rx + 70)) ** 2 + ((gv - p.v) / (p.ry + 40)) ** 2 < 1)) return;
       const k = (i === 0 && kind !== 'bushes' ? 1 : 0);
       const [x, y] = toScene(gu, gv);
       const sc = depthK(gv) * (1.1 + r() * 0.4);
@@ -584,7 +598,8 @@
         return { sil, art };
       };
       const a = reed(0), b = reed(1);
-      s += standing(470, 630, 1, a.sil, a.art, 30) + standing(1140, 630, 1, b.sil, b.art, 30);
+      // reeds at both ends of the pond, on its shore
+      s += standing(POND.u - POND.rx - 10, POND.v + 6, 1, a.sil, a.art, 30) + standing(POND.u + POND.rx + 10, POND.v + 6, 1, b.sil, b.art, 30);
     } else if (kind === 'flowers') {
       const r = rng(77);
       for (let i = 0; i < 16; i++) {
@@ -643,7 +658,7 @@
   }
 
   // ---- the printed ground (flat on the paper) ---------------------------
-  function groundSVG(u, mode, kind, L) {
+  function groundBase(u, mode, L) {
     const P = PAL[mode];
     const g = `${u}${mode}g`;
     const lx = P.lightX;
@@ -669,23 +684,94 @@
       const col = mode === 'night' ? ['#8a94b4', '#5a4a7a', '#4a6a6a'][d.c] : ['#ffffff', '#f6c63a', '#e86aa8'][d.c];
       return `<circle cx="${n(d.x)}" cy="${n(d.y)}" r="4" fill="${col}"/><circle cx="${n(d.x + 8)}" cy="${n(d.y + 3)}" r="3" fill="${col}"/>`;
     }).join('');
+    s += `<rect width="1600" height="800" fill="url(#${g}v)"/></svg>`;
+    return s;
+  }
+  // the page's own printed bits (pond, puddles, carrot bed, dug soil): a
+  // small SVG of its own over the shared meadow, so turning a page swaps only
+  // this, and the meadow under it stays as it is
+  function groundFeat(u, mode, kind) {
+    const P = PAL[mode];
+    const g = `${u}${mode}f`;
     const night = mode === 'night';
+    let s = '';
     if (kind === 'pond') {
-      s += `<ellipse cx="800" cy="630" rx="350" ry="86" fill="${night ? '#1a2a2a' : '#6a7a3a'}"/>
-        <ellipse cx="800" cy="630" rx="334" ry="76" fill="url(#${g}w)"/>
-        <path d="M540 620 C700 604 920 604 1060 622" stroke="#fff" stroke-opacity="${night ? 0.14 : 0.4}" stroke-width="4" fill="none"/>`;
-      [[620, 640, 34], [700, 670, 22], [930, 668, 26], [1040, 620, 20]].forEach(([x, y, r]) => {
-        s += `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * 0.45}" fill="${night ? '#1e3c30' : '#4f9a3a'}"/>`;
+      // a real pond shape (not an ellipse): wavy shore, a muddy bank, a
+      // grassy lip, deeper water in the middle, ripples, lily pads with their
+      // notch and a flower, the sky / moon glinting, and rings round the duck
+      const pu = POND.u, rx = POND.rx, pv = PRINT_V(POND.v), ry = POND.ry * 0.43;
+      const blob = (sx, sy) => {
+        const pts = [];
+        for (let i = 0; i < 18; i++) {
+          const a = i / 18 * Math.PI * 2;
+          const w = 1 + 0.06 * Math.sin(a * 3 + 1) + 0.04 * Math.sin(a * 5);
+          pts.push([pu + Math.cos(a) * rx * sx * w, pv + Math.sin(a) * ry * sy * w]);
+        }
+        // smooth closed curve through the points (midpoint quadratics)
+        const mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+        let d = `M${n(mid(pts[17], pts[0])[0])} ${n(mid(pts[17], pts[0])[1])}`;
+        pts.forEach((p, i) => { const m = mid(p, pts[(i + 1) % 18]); d += ` Q${n(p[0])} ${n(p[1])} ${n(m[0])} ${n(m[1])}`; });
+        return d + 'Z';
+      };
+      s += `<path d="${blob(1.08, 1.18)}" fill="${night ? '#162a22' : '#5e8a34'}" opacity=".9"/>` +
+        `<path d="${blob(1.03, 1.08)}" fill="${night ? '#22201a' : '#8a7448'}"/>` +
+        `<path d="${blob(1, 1)}" fill="url(#${g}w)"/>` +
+        `<path d="${blob(0.62, 0.55)}" fill="${night ? '#0a1620' : '#2f6f8a'}" opacity=".35"/>`;
+      // the far bank throws a soft shadow on the water
+      s += `<path d="M${pu - rx * 0.92} ${pv - ry * 0.35} Q${pu} ${pv - ry * 1.15} ${pu + rx * 0.92} ${pv - ry * 0.35} Q${pu} ${pv - ry * 0.7} ${pu - rx * 0.92} ${pv - ry * 0.35}Z" fill="#000" opacity="${night ? 0.25 : 0.12}"/>`;
+      // ripples
+      [[-0.45, 0.1, 0.22], [0.1, 0.35, 0.3], [0.5, -0.05, 0.18]].forEach(([dx, dy, w]) => {
+        const x = pu + dx * rx, y = pv + dy * ry;
+        s += `<path d="M${n(x - w * rx)} ${n(y)} q${n(w * rx)} ${night ? -5 : -7} ${n(2 * w * rx)} 0" stroke="#fff" stroke-opacity="${night ? 0.16 : 0.45}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
       });
-      s += night ? `<ellipse cx="740" cy="626" rx="34" ry="12" fill="#f4ecd0" opacity=".6"/>` : `<ellipse cx="980" cy="624" rx="40" ry="10" fill="#fff6c8" opacity=".7"/>`;
-    } else if (kind === 'puddle') {
-      [[1110, 640, 150, 40], [470, 660, 110, 32]].forEach(([x, y, rx, ry]) => {
-        s += `<ellipse cx="${x}" cy="${y + 4}" rx="${rx + 8}" ry="${ry + 6}" fill="${night ? '#14241e' : '#6a5a34'}"/>
-          <ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="url(#${g}w)"/>`;
-      });
+      // the sky in the water: moon (night, left half) / sun (day, right half)
       s += night
-        ? `<ellipse cx="1090" cy="636" rx="32" ry="12" fill="#fff6d8" opacity=".85"/><ellipse cx="450" cy="656" rx="24" ry="9" fill="#fff6d8" opacity=".75"/>`
-        : `<ellipse cx="1150" cy="632" rx="30" ry="8" fill="#fffbe0" opacity=".9"/>`;
+        ? `<ellipse cx="${pu - rx * 0.4}" cy="${pv - 6}" rx="40" ry="10" fill="#f4ecd0" opacity=".55"/><ellipse cx="${pu - rx * 0.4}" cy="${pv + 8}" rx="22" ry="4" fill="#f4ecd0" opacity=".35"/>`
+        : `<ellipse cx="${pu + rx * 0.45}" cy="${pv - 8}" rx="46" ry="10" fill="#fff6c8" opacity=".75"/><ellipse cx="${pu + rx * 0.45}" cy="${pv + 6}" rx="26" ry="4" fill="#fff6c8" opacity=".5"/>`;
+      // lily pads (a notch cut in each) and one flower
+      const pad = (x, y, r, rot) => `<g transform="translate(${x} ${y}) scale(1 .42) rotate(${rot})">` +
+        `<path d="M0 0 L${r} -${r * 0.18} A${r} ${r} 0 1 1 ${r} ${r * 0.18}Z" fill="${night ? '#1e3c30' : '#4f9a3a'}"/>` +
+        `<path d="M0 0 L${r * 0.8} 0 M0 0 L${-r * 0.6} ${-r * 0.5} M0 0 L${-r * 0.6} ${r * 0.5}" stroke="${night ? '#2a4c3c' : '#6fb84c'}" stroke-width="3"/></g>`;
+      s += pad(pu - rx * 0.62, pv + ry * 0.25, 34, 20) + pad(pu - rx * 0.48, pv + ry * 0.55, 22, 160) +
+        pad(pu + rx * 0.3, pv + ry * 0.5, 28, -40) + pad(pu + rx * 0.7, pv + ry * 0.1, 20, 100);
+      const fx = pu - rx * 0.62, fy = pv + ry * 0.25 - 6;
+      s += `<g transform="translate(${n(fx)} ${n(fy)})">${[-14, 0, 14].map(dx => `<ellipse cx="${dx * 0.6}" cy="${-Math.abs(dx) * 0.2 - 4}" rx="7" ry="11" transform="rotate(${dx * 2} ${dx * 0.6} 0)" fill="${night ? '#8a7aa0' : '#f4b4cc'}"/>`).join('')}<circle cy="-4" r="4" fill="${night ? '#a89a5a' : '#ffd24a'}"/></g>`;
+      // rings round the swimming duck (day) / the frogs' splash (night)
+      const [rxu, rxv] = night ? POND.frog : POND.duck;
+      s += [1, 1.6].map(k => `<ellipse cx="${rxu}" cy="${n(PRINT_V(rxv))}" rx="${n(70 * k)}" ry="${n(14 * k)}" fill="none" stroke="#fff" stroke-opacity="${(night ? 0.2 : 0.5) / k}" stroke-width="3"/>`).join('');
+    } else if (kind === 'puddle') {
+      // rain puddles, not a pond: shallow, lumpy, a wet-mud ring round each,
+      // mud splats, drop rings on the water, and a splash crown where Bunny
+      // lands. Printed under where the pieces stand (PUDDLES, PRINT_V).
+      PUDDLES.forEach((p, i) => {
+        const x = p.u, y = PRINT_V(p.v), rx = p.rx, ry = p.ry * 0.43;
+        const lump = (k, kx) => {
+          let d = '';
+          for (let j = 0; j <= 12; j++) {
+            const a = j / 12 * Math.PI * 2, w = 1 + 0.12 * Math.sin(a * 4 + i * 2) + 0.06 * Math.sin(a * 7);
+            d += (j ? ' L' : 'M') + n(x + Math.cos(a) * rx * k * kx * w) + ' ' + n(y + Math.sin(a) * ry * k * w);
+          }
+          return d + 'Z';
+        };
+        s += `<path d="${lump(1.22, 1.06)}" fill="${night ? '#1a1812' : '#5a4428'}" opacity=".55" stroke-linejoin="round"/>` +
+          `<path d="${lump(1.08, 1.02)}" fill="${night ? '#24201a' : '#7a5e3a'}" stroke-linejoin="round"/>` +
+          `<path d="${lump(1, 1)}" fill="url(#${g}w)" stroke-linejoin="round"/>`;
+        // mud splats round it
+        [[-1.3, 0.4, 10], [1.25, -0.3, 8], [0.9, 1.2, 7], [-0.8, -1.25, 6]].forEach(([dx, dy, r]) => {
+          s += `<ellipse cx="${n(x + dx * rx)}" cy="${n(y + dy * ry)}" rx="${r}" ry="${n(r * 0.45)}" fill="${night ? '#24201a' : '#6a5030'}"/>`;
+        });
+        // drop rings (small, off-centre)
+        [[-0.4, -0.1], [0.35, 0.25]].forEach(([dx, dy]) => {
+          const cx = x + dx * rx, cy = y + dy * ry;
+          s += [10, 18].map(r => `<ellipse cx="${n(cx)}" cy="${n(cy)}" rx="${r}" ry="${n(r * 0.4)}" fill="none" stroke="#fff" stroke-opacity="${night ? 0.2 : 0.55}" stroke-width="2"/>`).join('');
+        });
+        // the sky in it
+        s += `<ellipse cx="${n(x + (night ? -0.3 : 0.3) * rx)}" cy="${n(y - ry * 0.25)}" rx="${n(rx * 0.22)}" ry="${n(ry * 0.22)}" fill="${night ? '#f4ecd0' : '#fffbe0'}" opacity="${night ? 0.6 : 0.85}"/>`;
+        if (p.splash) {
+          // where Bunny lands: a splash crown ring on the water
+          s += [1, 1.5].map(k => `<ellipse cx="${x}" cy="${n(y)}" rx="${n(rx * 0.45 * k)}" ry="${n(ry * 0.45 * k)}" fill="none" stroke="#fff" stroke-opacity="${(night ? 0.25 : 0.7) / k}" stroke-width="3"/>`).join('');
+        }
+      });
     } else if (kind === 'carrots') {
       s += `<ellipse cx="330" cy="596" rx="190" ry="44" fill="${night ? '#2a2420' : '#7a5232'}"/>
         ${[...Array(5)].map((_, i) => `<path d="M${170 + i * 10} ${578 + i * 9} H${490 - i * 10}" stroke="${night ? '#3a3028' : '#9a6a42'}" stroke-width="3" opacity=".7"/>`).join('')}`;
@@ -695,8 +781,17 @@
         <ellipse cx="1004" cy="500" rx="80" ry="18" fill="${night ? '#332a22' : '#9a7a50'}" opacity=".8"/>
         <path d="M1004 512 C1020 560 1060 600 1120 620" stroke="${night ? '#2a3a36' : '#b8a070'}" stroke-width="22" stroke-linecap="round" fill="none" opacity=".45"/>`;
     }
-    s += `<rect width="1600" height="800" fill="url(#${g}v)"/></svg>`;
-    return s;
+    if (!s) return '';
+    return `<svg class="dn-gf" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 800" preserveAspectRatio="none"><defs>
+      <radialGradient id="${g}w" cx=".5" cy=".4" r=".6">
+        <stop offset="0" stop-color="${P.water[0]}"/><stop offset=".6" stop-color="${P.water[1]}"/><stop offset="1" stop-color="${P.water[2]}"/>
+      </radialGradient></defs>${s}</svg>`;
+  }
+  // one svg = meadow + the page's bits (the dusk finale)
+  function groundSVG(u, mode, kind, L) {
+    const f = groundFeat(u, mode, kind);
+    const base = groundBase(u, mode, L);
+    return f ? base.replace(/<\/svg>$/, f.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '') + '</svg>') : base;
   }
   // ---- extras -----------------------------------------------------------
   function butterfly(u, x, y, k, col, delay) {
@@ -1034,7 +1129,7 @@
     let s = bird(1100, 330, 1.1) + bird(1160, 300, 0.8);
     if (kind === 'flowers') s += butterfly(u, 1150, 700, 1.2, '#f4a024', 0) + butterfly(u, 1340, 760, 1, '#5a8ae8', 0.12) + butterfly(u, 980, 660, 0.9, '#e86aa8', 0.2);
     else if (kind === 'rainbow') s += rainbow();
-    else if (kind === 'puddle') { const [x, y] = toScene(1110, 640); s += [[-70, -30], [-40, -50], [50, -40], [80, -24]].map(([dx, dy]) => `<circle cx="${n(x + dx)}" cy="${n(y + dy)}" r="5" fill="#cfeaf8"/>`).join(''); }
+    else if (kind === 'puddle') { const [x, y] = toScene(PUDDLES[0].u, PUDDLES[0].v + 20); s += [[-70, -30], [-40, -50], [50, -40], [80, -24]].map(([dx, dy]) => `<circle cx="${n(x + dx)}" cy="${n(y + dy)}" r="5" fill="#cfeaf8"/>`).join(''); }
     else if (kind === 'bushes') { const [x, y] = toScene(1290, 560); s += `<g transform="translate(${n(x + 60)} ${n(y - 90)})"><ellipse rx="9" ry="7" fill="#c8283a"/><circle cx="-7" cy="-1" r="4" fill="#1a1a1a"/><path d="M0 -7 V7" stroke="#1a1a1a" stroke-width="1.4"/><circle cx="3" cy="-2" r="1.6" fill="#1a1a1a"/><circle cx="4" cy="3" r="1.6" fill="#1a1a1a"/></g>`; }
     else if (kind !== 'rain') s += butterfly(u, 1250, 720, 0.9, '#f4c63a', 0);
     return s;
@@ -1105,7 +1200,7 @@
     if (kind === 'carrots') add(330, 590, 330, 70, 1.1);
     if (kind === 'bushes') { add(330, 560, 250, 140, 1.15); add(1290, 560, 250, 140, 1.2); }
     if (kind === 'burrow') add(1000, 470, 270, 110);
-    if (kind === 'pond') { add(470, 630, 40, 130); add(1140, 630, 40, 130); o.push({ pond: true }); }
+    if (kind === 'pond') { add(POND.u - POND.rx - 10, POND.v + 6, 40, 130); add(POND.u + POND.rx + 10, POND.v + 6, 40, 130); o.push({ pond: true }); }
     return o;
   }
   function boxOf(it) {
@@ -1113,7 +1208,7 @@
     const sc = it.s * depthK(it.v);
     return { x0: x - it.w * sc / 2, x1: x + it.w * sc / 2, y0: y - it.h * sc, y1: y };
   }
-  const inPond = it => it.v > 540 && it.v < 730 && it.u > 450 && it.u < 1150;
+  const inPond = it => inPondAt(it.u, it.v, 30);
   // the grass strip along the near edge hides anything standing nearer than
   // this, so pieces are kept just behind it
   const MAX_V = 600;
@@ -1159,7 +1254,11 @@
         }
         obst.forEach(O => {
           if (O.pond) {
-            if (!SWIMS[A.a] && inPond(A)) push(A, (A.u < 800 ? 450 - 30 - A.u : 1150 + 30 - A.u) * depthK(A.v));
+            if (!SWIMS[A.a] && inPond(A)) {
+              // off the water, to the nearer shore at this depth
+              const half = POND.rx * Math.sqrt(Math.max(0, 1 - ((A.v - POND.v) / POND.ry) ** 2)) + 60;
+              push(A, (A.u < POND.u ? POND.u - half - A.u : POND.u + half - A.u) * depthK(A.v));
+            }
             return;
           }
           const o = boxOf(O), c = boxOf(A);
@@ -1200,7 +1299,19 @@
         let liftedClue = false;
         if (c.a === 'feather' && c.x == null) { [c.u, c.v] = clues[c.u + ',' + c.v]; liftedClue = true; }
         const it = item(c, (c.k || 1) * CAST_K);
-        if (it) { it.ref = c; if (c.a === 'feather') it.fixed = true; if (liftedClue) it.lifted = true; items.push(it); }
+        if (it) {
+          it.ref = c; if (c.a === 'feather') it.fixed = true; if (liftedClue) it.lifted = true;
+          // a swimmer pinned to the water (pages.js `swim: true`): stays put,
+          // in the pond, where its rings are printed (POND.duck / POND.frog)
+          if (c.swim && kind === 'pond') {
+            const [su, sv] = c.a === 'duck' ? POND.duck : POND.frog;
+            it.u = c.u = su; it.v = c.v = sv; it.fixed = true; it.lifted = true;
+          }
+          // pages.js `pin: true`: stands exactly at its u, v (no lift, no
+          // pushing), e.g. Robin in the small puddle, Mouse at the big one
+          if (c.pin) { it.fixed = true; it.lifted = true; }
+          items.push(it);
+        }
       });
       if (hero) {
         const sz = SIZE[hero.a];
@@ -1246,10 +1357,13 @@
   }
   function groundDayNight(cfg) {
     const u = 'dg' + (UID++) + '_';
-    const L = popLayout(1000 + (cfg.page || 0) * 17);
+    // the meadow is the same on every slider page (one seed), so it is drawn
+    // once and kept across turns (slider.js placeGround); only the page's
+    // own bits (.dn-gf) change
+    const L = popLayout(1000);
     const kind = cfg.place || 'meadow';
-    return `<div class="dn-g dn-g-day">${groundSVG(u, 'day', kind, L)}</div>` +
-      `<div class="dn-g dn-g-night">${groundSVG(u, 'night', kind, L)}</div>`;
+    const half = m => `<div class="dn-g dn-g-${m}"><div class="dn-gi">${groundBase('dgm_', m, L)}${groundFeat(u, m, kind)}</div></div>`;
+    return half('day') + half('night');
   }
 
   // the finale: sunset birthday party under the big tree. Every animal from

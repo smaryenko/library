@@ -21,9 +21,10 @@
 (function () {
   'use strict';
   window.BOOK_LAYOUT = 'popup';
-  // heavy pictures: the next page is built and drawn in a second layer and
-  // swapped in by opacity at the turn (storybook.js two-layer swap)
-  window.BOOK_SWAP = 'layers';
+  // Page turn: no leaf flip anywhere. The shown page fades out and the new
+  // one pops in (storybook.js BOOK_TURN = 'fade'). The two-layer swap
+  // (BOOK_SWAP = 'layers') is no longer used by this book.
+  window.BOOK_TURN = 'fade';
   const P = (i, place, night, day, extra) => {
     const cfg = Object.assign({ page: i, place }, extra || {});
     return { night, day, ground: () => groundDayNight(cfg), build: () => buildDayNight(cfg) };
@@ -47,8 +48,8 @@
       'Frog practises the birthday song. Ribbit, ribbit!',
       'Duck finds a feather on the pond. Quack! Keep going!',
       { bunny: { u: 1240, v: 520 },
-        dayCast: [clue(560, 700, 0.8), { a: 'duck', u: 700, v: 690, flip: true }, { a: 'snail', u: 260, v: 620, k: 0.8, flip: true }],
-        nightCast: [{ a: 'frog', u: 1000, v: 700, k: 1.1 }, { a: 'frog', u: 880, v: 735, k: 0.8 }] }),
+        dayCast: [clue(560, 700, 0.8), { a: 'duck', u: 1000, v: 590, flip: true, swim: true }, { a: 'snail', u: 260, v: 620, k: 0.8, flip: true }],
+        nightCast: [{ a: 'frog', u: 600, v: 600, k: 1.1, swim: true }, { a: 'frog', u: 880, v: 735, k: 0.8 }] }),
     P(3, 'flowers',
       'The fireflies promise to bring their lights. Blink, blink!',
       'Butterfly shows Bunny a feather in the flowers.',
@@ -65,8 +66,9 @@
       'Mouse washes the party plates in the puddle. Splish!',
       'Splash! Bunny finds a feather by the puddle.',
       { bunny: { u: 1110, v: 610, pose: 'hop' },
-        dayCast: [clue(310, 680), { a: 'duck', u: 450, v: 660, k: 0.8, flip: true }],
-        nightCast: [{ a: 'mouse', u: 1350, v: 690, k: 0.9, opt: { plates: true } }] }),
+        // no duck here (that's the pond page): Robin bathes in the small puddle
+        dayCast: [clue(310, 680), { a: 'robin', u: 470, v: 598, k: 0.85, flip: true, pin: true }],
+        nightCast: [{ a: 'mouse', u: 1265, v: 555, k: 0.9, opt: { plates: true }, pin: true }] }),
     P(6, 'bushes',
       'Badger picks juicy berries to put on the cake.',
       'Snail whispers: there is a feather in the bush!',

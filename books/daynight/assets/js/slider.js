@@ -59,6 +59,23 @@
     const olds = Array.from(spread.querySelectorAll(':scope > .popup-ground:not(.is-out):not(.dn-parked):not(.dn-fade-out)'));
     const g = page && typeof page.ground === 'function' ? (groundCache.get(page) || makeGround(page)) : null;
     if (page) groundCache.delete(page);
+    // Slider page after slider page: the meadow is the same one (scene.js
+    // groundDayNight), so it stays exactly as drawn; only the page's own
+    // printed bits (pond, puddles, ...) are swapped inside it. Only the
+    // finale (dusk) ground is a real change.
+    const keep = olds[olds.length - 1];
+    const ki = keep && keep.querySelector('.dn-gi'), gi = g && g.querySelector('.dn-gi');
+    if (ki && gi) {
+      olds.slice(0, -1).forEach(o => o.remove());
+      if (g.parentNode) g.remove();
+      ['day', 'night'].forEach(m => {
+        const to = keep.querySelector(`.dn-g-${m} > .dn-gi`), from = g.querySelector(`.dn-g-${m} > .dn-gi`);
+        if (!to || !from) return;
+        to.querySelectorAll(':scope > .dn-gf').forEach(e => e.remove());
+        from.querySelectorAll(':scope > .dn-gf').forEach(e => to.appendChild(e));
+      });
+      return keep;
+    }
     // not prepared ahead (a quick tap, a jump): park it now, so it takes the
     // same cross-fade path as a prepared one
     if (g && !g.parentNode && document.body.classList.contains('book-swap-layers') && olds.length) parkGround(g);
@@ -68,7 +85,12 @@
     if (g && g.classList.contains('dn-parked') && g.parentNode === spread) {
       // cross-fade with the pictures (no page flip): the new meadow, under
       // the old one, comes up while the old one fades out, then goes
+      // at once: the ground's 280 ms opacity transition made the finale's
+      // sky fade up from nothing while the old meadow was already gone
+      g.style.transition = 'none';
       g.classList.remove('dn-parked');
+      void g.offsetWidth;
+      g.style.transition = '';
       olds.forEach(o => {
         o.classList.add('dn-fade-out');
         setTimeout(() => o.remove(), 650);
@@ -90,12 +112,13 @@
       });
       return old;
     }
+    // a different ground not prepared ahead (to / from the finale): shown at
+    // once on top (no fade-in), the old one goes a frame later
     olds.concat(old ? [old] : []).forEach(o => {
       o.classList.add('is-out');
-      setTimeout(() => o.remove(), 320);
+      requestAnimationFrame(() => requestAnimationFrame(() => o.remove()));
     });
     if (!g) return null;
-    g.classList.add('is-in');
     spread.appendChild(g);
     return g;
   }
@@ -109,7 +132,54 @@
     g.setAttribute('aria-hidden', 'true');
     g.innerHTML = page.ground() +
       ['tl', 'tr', 'bl', 'br'].map(c => `<i class="dn-corner dn-${c}"></i>`).join('');
+    // the meadow itself becomes a picture; a page's small bits (.dn-gf) stay SVG
+    g.querySelectorAll(':scope > .dn-g > svg, :scope > .dn-g > .dn-gi > svg:not(.dn-gf)').forEach(svg => {
+      const box = svg.closest('.dn-g');
+      toImage(svg, box.classList.contains('dn-g-day') ? 'day' : box.classList.contains('dn-g-night') ? 'night' : 'dusk');
+    });
     return g;
+  }
+  // The book has only three backgrounds: the day meadow, the night meadow
+  // (shared by every slider page) and the finale's dusk one. Each is turned
+  // into a picture once, at load, and kept decoded here; every page after
+  // that just shows the ready picture.
+  const BG = {};
+  function bgFor(key, svg) {
+    if (BG[key]) return BG[key];
+    const im = new Image();
+    im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.outerHTML);
+    const e = BG[key] = { src: im.src, keep: im, ok: false };
+    e.ready = (im.decode ? im.decode() : new Promise((res, rej) => { im.onload = res; im.onerror = rej; }))
+      .then(() => { e.ok = true; }, () => {});
+    return e;
+  }
+  function preloadBackgrounds() {
+    const pages = (window.BOOK_PAGES || []).filter(p => typeof p.ground === 'function');
+    if (!pages.length) return;
+    [pages[0], pages[pages.length - 1]].forEach(p => { try { makeGround(p); } catch (err) { /* drawn on demand */ } });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', preloadBackgrounds);
+  else setTimeout(preloadBackgrounds, 0);
+  // Each printed meadow becomes a plain picture (<img> of its SVG): the
+  // browser rasterises it once, and moving or fading it after that is
+  // compositing only. As live SVG every half was re-drawn on each turn,
+  // which phones couldn't keep up with. The SVG stays until the picture is
+  // decoded, so nothing goes blank in between.
+  function toImage(svg, key) {
+    const bg = bgFor(key, svg);
+    const img = new Image();
+    img.className = 'dn-g-img';
+    img.alt = '';
+    img.decoding = 'async';
+    img.src = bg.src;
+    const swap = () => {
+      const box = svg.parentNode;
+      if (!box) return;
+      img.style.translate = svg.style.translate;
+      box.replaceChild(img, svg);
+    };
+    // already decoded (every page after load): the picture goes in at once
+    if (bg.ok) swap(); else bg.ready.then(swap);
   }
   // A prepared meadow is put into the spread right away, under the shown one
   // and invisible (opacity .01), so the browser draws it ahead of the turn,
@@ -128,7 +198,8 @@
   let groundIdle = 0;
   function prepareGrounds(i) {
     const pages = window.BOOK_PAGES || [];
-    const want = [pages[i + 1], pages[i - 1]].filter(p => p && typeof p.ground === 'function');
+    // phones keep only the next page's meadow ready (memory); others both sides
+    const want = (LITE ? [pages[i + 1]] : [pages[i + 1], pages[i - 1]]).filter(p => p && typeof p.ground === 'function');
     Array.from(groundCache.keys()).forEach(p => {
       if (want.indexOf(p) >= 0) return;
       const g = groundCache.get(p);
@@ -143,7 +214,9 @@
       groundIdle = 0;
       const p = todo.shift();
       if (!p) return;
-      if (!groundCache.has(p)) groundCache.set(p, parkGround(makeGround(p)));
+      // slider pages reuse the shown meadow (placeGround), so only the
+      // finale's own ground is parked (drawn ahead) in the spread
+      if (!groundCache.has(p)) { const g = makeGround(p); groundCache.set(p, g.querySelector('.dn-gi') ? g : parkGround(g)); }
       if (todo.length) groundIdle = idle(next, { timeout: 2500 });
     };
     // after the turn and the engine's own prerender have settled
@@ -194,12 +267,13 @@
     const scene = host.querySelector('.scene');
     if (!page || !scene) return;
     host.__dn = true;
-    // measure THIS page: the shared `geo` still held the previous page's
-    // ground corners (that meadow is faded out and removed with the
-    // cross-fade), so the seam was computed from a gone element and the
-    // halves and texts were clipped / placed wrongly while dragging
-    geo = null;
+    // The book, the meadow and the picture sit in the same place on every
+    // page, so `geo` (plain screen numbers, no element references) is
+    // measured once, with the book at rest, and reused by every page after.
+    // Only a real resize / rotation clears it (remeasure below).
+    const fresh = !geo;
     host.classList.add('dn-host');
+    if (fresh) host.classList.add('dn-settling');
     document.body.classList.add('dn-slider-on');
     setLive(true);
 
@@ -383,7 +457,18 @@
     // measure forces a layout, which made the turn feel heavy)
     render();
     // re-measure once the turn has fully settled (and on resize)
-    setTimeout(() => { if (host.isConnected && !isTurning()) { measure(); render(); } }, 1000);
+    // Not measured yet (first slider page, or after a resize): measure once
+    // the leaf has landed, with the divider + texts hidden until then.
+    // Already measured: this page just reuses it (texts placed in render).
+    let waited = 0;
+    const settle = () => {
+      if (!host.isConnected) return;
+      if (isTurning() && waited < 4000) { waited += 120; setTimeout(settle, 120); return; }
+      geo = null; render();
+      host.classList.remove('dn-settling');
+    };
+    if (fresh) setTimeout(settle, 200);
+    else placeTexts();
     // Resize / phone rotation: the engine refits the book and the picture
     // ~120ms after the last resize event (and the browser keeps settling the
     // viewport a bit longer on rotation), so measuring right away read the
@@ -476,7 +561,9 @@
     if (document.body.classList.contains('dn-slider-on')) document.body.classList.add('dn-live');
   }
   const leafEl = () => document.querySelector('.book .leaf');
-  const isTurning = () => { const l = leafEl(); return !!(l && l.classList.contains('flipping')); };
+  // a turn is "on" while the leaf flips or the new page is still popping in
+  // (the pop scales the picture, so measuring then reads a shrunken box)
+  const isTurning = () => { const l = leafEl(); return !!(l && l.classList.contains('flipping')) || !!document.querySelector('.obj-overlay.pop-run'); };
   function leafFace(side) {
     return document.querySelector(`.book .leaf .leaf-face.${side}`);
   }
@@ -518,7 +605,7 @@
     copy.classList.remove('is-in', 'is-out', 'popup-ground', 'dn-ground');
     copy.classList.add('dn-ground');
     copy.querySelectorAll('.dn-corner').forEach(c => c.remove());
-    copy.querySelectorAll('.dn-g, .dn-g > svg').forEach(e => { e.style.translate = ''; });
+    copy.querySelectorAll('.dn-g, .dn-g > *').forEach(e => { e.style.translate = ''; });
     clip(copy.querySelector('.dn-g-night'), 'n', shared);
     clip(copy.querySelector('.dn-g-day'), 'd', shared);
     copy.style.cssText = `position:absolute;top:0;bottom:0;width:200%;left:${half === 'right' ? '-100%' : '0'};`;

@@ -1119,6 +1119,22 @@
     clearFlipTimers();
     busy = true;
 
+    // opt-in (window.BOOK_TURN = 'fade', e.g. daynight): no leaf flip. The
+    // shown page dissolves, then the new one pops in (always the grow-in,
+    // also for a prerendered picture).
+    if (window.BOOK_TURN === 'fade') {
+      index = target;
+      dissolveOut();
+      updateStatus();
+      flipTimers.push(setTimeout(() => {
+        renderSpread(index, { animate: false });
+        lastFromPre = false;
+        popIn();
+        busy = false;
+      }, DISSOLVE_MS));
+      return;
+    }
+
     // Commit the logical page IMMEDIATELY. The visible content swap is still
     // deferred to the flip mid-point for the animation, but `index` must
     // advance now so a rapid follow-up click computes its target from the

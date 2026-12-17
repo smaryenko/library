@@ -45,6 +45,7 @@ const EDGE = 0.05;                       // the clue keeps this far from the tab
 const SMALL = matchMedia('(max-width: 760px), (max-height: 500px)').matches;
 const LENS_R = SMALL ? 250 : 170;        // glass radius (scene units)
 const ZOOM = SMALL ? 2.2 : 1.6;          // magnification inside the glass (lower = the photos stay crisper)
+const LITE = SMALL || matchMedia('(pointer: coarse)').matches;   // touch devices: no sharpen filter
 const SHARPEN = 0.6;                     // sharpen filter strength inside the glass (0 = off)
 const LENS_CONTRAST = 1.08;              // ...and a little more contrast there
 function sharpKernel(k) { return `0 ${-k} 0 ${-k} ${1 + 4 * k} ${-k} 0 ${-k} 0`; }
@@ -297,7 +298,10 @@ function mount(ph) {
   // the zoomed photos get a sharpen filter, only over the glass's own box
   // (the region follows the glass, so it costs the lens area, not the table)
   const sharpG = document.createElementNS(NS, 'g');
-  sharpG.setAttribute('filter', `url(#${u}-sharp)`);
+  // phones: no filter. Its region moves with the glass, so every frame the
+  // browser re-rasterised the zoomed copy of the whole table through it, and
+  // the things under the glass blinked while it moved
+  if (!LITE) sharpG.setAttribute('filter', `url(#${u}-sharp)`);
   sharpG.appendChild(use);
   view.appendChild(sharpG);
   const sharpF = svg.getElementById(`${u}-sharp`);
@@ -339,7 +343,7 @@ function mount(ph) {
     shadow.setAttribute('transform', `translate(${f(x)} ${f(y)}) rotate(${f(w)})`);
     sheen.setAttribute('cx', f(x)); sheen.setAttribute('cy', f(y));
     clipC.setAttribute('cx', f(x)); clipC.setAttribute('cy', f(y));
-    sharpF.setAttribute('x', f(x - LENS_R)); sharpF.setAttribute('y', f(y - LENS_R));
+    if (!LITE) { sharpF.setAttribute('x', f(x - LENS_R)); sharpF.setAttribute('y', f(y - LENS_R)); }
     use.setAttribute('transform', `translate(${f(x)} ${f(y)}) scale(${ZOOM}) translate(${f(-x)} ${f(-y)})`);
   }
   function frame(now) {
