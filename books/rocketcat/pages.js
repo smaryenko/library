@@ -4,6 +4,7 @@
 (function () {
   'use strict';
   // prerender ON: comic.js builds the next page hidden and shows it at the turn
+  window.BOOK_KEEP_PREV = false;   // the layer is rebuilt on a turn back anyway
   window.BOOK_PAGES = [
     { title: 'The ball goes to the Moon', body: 'One sunny morning the cat bats her red ball so hard that it flies all the way to the Moon. She has an idea.' },
     { title: 'Let\u2019s build a rocket', body: 'Her friends come to help: the mouse draws a plan, the dog brings a big box, the bird paints stars. Ready!' },

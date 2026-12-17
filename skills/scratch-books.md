@@ -34,8 +34,8 @@ that changes). Reference: `books/hiding/` ("Who Is Hiding?").
   file is loaded lazily per page. Brush radius `BRUSH` 84 (big: small fingers),
   reveal at `REVEAL_AT` 0.42 of the cells, then the rest fades in and the text
   changes from the question to the fact (`data-scratch-text`).
-- Prerender is on: `scratch.js` builds the next page hidden (`mount(ph, true)`) and
-  shows it at the turn; `BOOK_KEEP_PREV = false` (a page gone back to starts fresh).
+- `window.BOOK_PRERENDER = false`: the scratch layer mounts on the shown page
+  only (a hidden warm-up was tried and left the next pages empty on Android).
 - Text: question first ("Rub its coat. Is it really a horse?"), then the fact
   with the key word in bold.
 - After the reveal the page never turns by itself or from rubbing on (a

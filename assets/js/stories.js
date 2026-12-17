@@ -526,6 +526,7 @@ window.STORIES = [
     favicon: 'books/body/favicon.svg',
     og: 'books/body/og.png',
     url: 'books/body/',
+    backdrop: 'mountBody', // books/body/assets/js/backdrop.js
     accent: '#ffd36e',
     theme: '#1f4f7a',
     hint: 'Drag the line to see inside \u00b7 point at or tap a tag for a fact \u00b7 swipe to turn'

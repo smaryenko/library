@@ -149,8 +149,44 @@
       }
       render();
       if (dragging || p !== target) raf = requestAnimationFrame(tick);
-      else { raf = 0; last = 0; updateCursor(); }
+      else { raf = 0; last = 0; updateCursor(); prepareFront(); }
     }
+
+    // Prerender the front book (Chrome's Speculation Rules): once the ring
+    // has rested on a card for a moment, the browser loads and runs that
+    // book's page invisibly, so a tap on it switches to a ready page. One
+    // book at a time (the rules are replaced, which cancels the old one);
+    // skipped where unsupported, with Data Saver on, or on low-memory phones.
+    let specEl = null, specTimer = 0, specUrl = '';
+    const canSpec = !!(window.HTMLScriptElement && HTMLScriptElement.supports &&
+      HTMLScriptElement.supports('speculationrules')) &&
+      !(navigator.connection && navigator.connection.saveData) &&
+      !((navigator.deviceMemory || 4) <= 2);
+    function prepareFront() {
+      if (!canSpec) return;
+      clearTimeout(specTimer);
+      specTimer = setTimeout(() => {
+        const c = cards[front];
+        const url = c && c.href;
+        if (!url || url === specUrl) return;
+        specUrl = url;
+        if (specEl) specEl.remove();
+        specEl = document.createElement('script');
+        specEl.type = 'speculationrules';
+        specEl.textContent = JSON.stringify({ prerender: [{ source: 'list', urls: [url], eagerness: 'immediate' }] });
+        document.head.appendChild(specEl);
+      }, 700);
+    }
+    // back from a book (back/forward cache): the old prerender was used up
+    window.addEventListener('pageshow', e => {
+      if (!e.persisted) return;
+      specUrl = '';
+      if (specEl) { specEl.remove(); specEl = null; }
+      prepareFront();
+    });
+    // the first front card: once the library itself has finished loading
+    if (document.readyState === 'complete') prepareFront();
+    else window.addEventListener('load', prepareFront);
 
     // Mouse cursor: the browser only re-checks what's under a still mouse when
     // it moves, so after a spin settled the cursor stayed "grab" over the new

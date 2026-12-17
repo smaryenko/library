@@ -5,8 +5,7 @@
 // assets/js/scratch.js.
 (function () {
   'use strict';
-  // prerender ON: scratch.js builds the next page hidden and shows it at the turn
-  window.BOOK_KEEP_PREV = false;   // a page gone back to starts fresh (fur + caption)
+  window.BOOK_PRERENDER = false;   // the scratch layer mounts on the shown page only
   // found: the page title once the hidden animal is scratched free
   const P = (key, title, intro, fact, alt, found) => ({
     key, title, intro, fact, alt, found,

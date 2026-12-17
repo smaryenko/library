@@ -319,12 +319,12 @@ nothing special, but:
   spheres would spin in the parked copy).
 - The page just left is parked too (host marked `data-parked-prev`), so one
   turn back reuses it. A book whose live picture keeps per-visit state opts
-  out of that alone with `window.BOOK_KEEP_PREV = false` (hiding).
+  out of that alone with `window.BOOK_KEEP_PREV = false`.
 - Branching books: `window.BOOK_NEXT_INDEX = i => index` picks the page to
   prerender (-1: none yet), `window.BOOK_PRERENDER_KEY = () => string` names
   the state the pictures depend on; a parked copy built under another key is
   dropped (toyshop, via `MINIGAME.nextOf` / `MINIGAME.flags`).
-- Live-layer books (body, rocketcat, hiding, detective): the placeholder's
+- Live-layer books (body, rocketcat; hiding and detective tried it and showed empty pages on Android, so they keep BOOK_PRERENDER = false): the placeholder's
   observer builds the layer for the parked NEXT placeholder (in
   `.obj-prerender`, not `[data-parked-prev]`) hidden, as `mount(ph, true)`,
   and reveals it when the placeholder reaches the slot.

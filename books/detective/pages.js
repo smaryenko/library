@@ -16,7 +16,7 @@
     task: () => ({ kind: 'find', prompt, hint }),
     build: () => window.buildDetective(set, id)
   });
-  // prerender ON: detective.js builds the next page hidden and starts it at the turn
+  window.BOOK_PRERENDER = false;   // the live tables mount only when shown
   window.BOOK_PAGES = [
     { id: 'start', title: 'The missing cake', build: () => window.buildDetectiveScene('intro'),
       body: 'Midnight. The birthday cake has vanished! Only footprints remain.' },

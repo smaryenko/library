@@ -10,6 +10,7 @@
 (function () {
   'use strict';
   // prerender ON: page.js builds the next page's layer hidden and shows it at the turn
+  window.BOOK_KEEP_PREV = false;   // the layer is rebuilt on a turn back anyway
   const T = (label, x, y, side, fact, at) => ({ label, x, y, side, fact, at });   // at: 'l' | 'r' pins the tag to one side
   const PAGES = [
     {
