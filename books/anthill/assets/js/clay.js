@@ -544,14 +544,17 @@ function mount(svg) {
 // three's compileAsync), so it overlaps with the rest of the page loading
 // instead of blocking the first picture.
 let compiled = false;
+let readyDone = null;
+// read by backdrop.js -> boot.js: the loading screen fades once this settles
+window.ANTHILL_READY = new Promise(res => { readyDone = res; });
 if (TIER >= 0) {
   try {
     setup();
-    const done = () => { compiled = true; if (active) draw(active); };
+    const done = () => { compiled = true; if (active) draw(active); readyDone(); };
     if (renderer.compileAsync) renderer.compileAsync(quad, ortho).then(done, done);
     else done();
-  } catch (e) { compiled = true; }
-}
+  } catch (e) { compiled = true; readyDone(); }
+} else readyDone();
 
 let last = performance.now(), slow = 0;
 function loop(now) {

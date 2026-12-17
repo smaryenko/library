@@ -883,6 +883,19 @@
     card.appendChild(actions);
     wrap.append(btn, card);
     document.body.appendChild(wrap);
+    // on the "Pop-up Tales" badge's line, the badge's height (round chip);
+    // where the badge is hidden (short screens) the CSS defaults stand
+    const badge = document.querySelector('.shelf-badge');
+    const align = () => {
+      const r = badge && badge.getBoundingClientRect();
+      if (!r || !r.height) { wrap.style.top = ''; wrap.style.removeProperty('--about-h'); return; }
+      wrap.style.setProperty('--about-h', Math.round(r.height) + 'px');
+      wrap.style.top = Math.round(r.top) + 'px';
+    };
+    align();
+    window.addEventListener('resize', align);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(align);
+    window.addEventListener('load', align);
 
     let pinned = false, hoverT = 0;
     const show = on => {

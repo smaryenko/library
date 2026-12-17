@@ -159,9 +159,9 @@
     const scene = host.querySelector('.scene');
     if (!page || !scene) return;
     host.__dn = true;
-    if (!isTurning()) setLive(true);
     host.classList.add('dn-host');
     document.body.classList.add('dn-slider-on');
+    setLive(true);
 
     const nightText = text('dn-text dn-text-night', page.night);
     const dayText = text('dn-text dn-text-day', page.day);
@@ -418,13 +418,16 @@
   // a leaf turns (they made every frame of the flip and pop-in costly). The
   // switch happens while the content is dissolved / popping, so it can't
   // show as a blink under the finger.
-  let liveT = 0;
+  // Now ON for every slider page, also while a leaf turns. Switching the
+  // layers off at each flip and back on 120 ms after it made the browser
+  // drop and re-rasterise every half (the meadow and each standing layer)
+  // twice per turn: on phones that showed as the pictures appearing late and
+  // blinking several times after the turn. Keeping them costs a little
+  // compositing during the flip, which phones handle far better than
+  // repainting full-spread SVGs.
   function setLive(on) {
-    clearTimeout(liveT);
     if (!on) { document.body.classList.remove('dn-live'); return; }
-    liveT = setTimeout(() => {
-      if (document.body.classList.contains('dn-slider-on') && !isTurning()) document.body.classList.add('dn-live');
-    }, 120);
+    if (document.body.classList.contains('dn-slider-on')) document.body.classList.add('dn-live');
   }
   const leafEl = () => document.querySelector('.book .leaf');
   const isTurning = () => { const l = leafEl(); return !!(l && l.classList.contains('flipping')); };
@@ -498,8 +501,8 @@
     let was = false;
     new MutationObserver(() => {
       const now = leaf.classList.contains('flipping');
-      if (now && !was) { setLive(false); leafLifts(); }
-      if (!now) { paintLeaf('front', null); paintLeaf('back', null); if (was) setLive(true); }
+      if (now && !was) leafLifts();
+      if (!now) { paintLeaf('front', null); paintLeaf('back', null); }
       was = now;
     }).observe(leaf, { attributes: true, attributeFilter: ['class'] });
   }

@@ -110,5 +110,9 @@
     bg.setAttribute('aria-hidden', 'true');
     bg.innerHTML = meadow();
     document.body.prepend(bg);
+    // boot.js keeps the loading screen up until this settles: the clay
+    // renderer's background shader compile (clay.js), so the book never
+    // shows an empty picture box
+    return window.ANTHILL_READY || null;
   };
 })();
