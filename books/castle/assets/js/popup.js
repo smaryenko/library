@@ -319,7 +319,10 @@ function makeCastle(renderer) {
   [fb, fpb, spine].forEach(m => { m.receiveShadow = m.castShadow = true; scene.add(m); });
   const backPivot = new THREE.Group(); backPivot.position.y = 0.05; scene.add(backPivot);
   // (as tall as the painting: a taller page block showed as a grey strip above it)
-  const bpb = new THREE.Mesh(new THREE.BoxGeometry(PW, 0.16, BACK_H), edge); bpb.position.set(0, 0.085, BACK_H / 2);
+  // its underside kept 0.06 off the back page's painting (it was 0.005 away:
+  // the two fought in the depth buffer and the painting blinked while the
+  // book first opened)
+  const bpb = new THREE.Mesh(new THREE.BoxGeometry(PW, 0.1, BACK_H), edge); bpb.position.set(0, 0.11, BACK_H / 2);
   const bb = new THREE.Mesh(new THREE.BoxGeometry(PW + 0.5, 0.12, BACK_H + 0.35), cloth); bb.position.set(0, 0.23, BACK_H / 2);
   [bpb, bb].forEach(m => { m.receiveShadow = m.castShadow = true; backPivot.add(m); });
 

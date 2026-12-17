@@ -192,7 +192,6 @@
     if (cur) spread.insertBefore(g, cur); else spread.appendChild(g);
     const gw = g.offsetWidth;
     reveal(g.querySelector('.dn-g-night'), 'n', shared, gw);
-    reveal(g.querySelector('.dn-g-day'), 'd', shared, gw);
     return g;
   }
   let groundIdle = 0;
@@ -239,8 +238,65 @@
     return clamp01((x - lx) / ((rx - lx) || 1));
   }
 
+  // ---- static picture + live bits, per layer ----
+  // Each layer's SVG is split in two: everything that never animates is
+  // baked into one plain picture (<img>, drawn once), and only the pieces
+  // that animate (idle or on tap) stay live SVG on top of it. Whenever a
+  // live bit moves, the browser re-draws just that small spot over a ready
+  // picture, instead of re-rendering the whole complex SVG (paths, rims,
+  // gradients) under it. The layer count stays the same.
+  function stillify(host) {
+    if (host.__dnStill) return;
+    host.__dnStill = true;
+    host.querySelectorAll('.scene > .layer > svg').forEach(svg => {
+      // what animates: idle animations now, plus the tap ones (is-playing)
+      const targets = new Set();
+      const grab = () => svg.getAnimations({ subtree: true }).forEach(a => a.effect && a.effect.target && targets.add(a.effect.target));
+      try {
+        grab();
+        svg.classList.add('is-playing'); grab(); svg.classList.remove('is-playing');
+      } catch (e) { return; }          // no getAnimations: leave the layer as it is
+      // a live unit = the animated element's piece: walk up to just under a
+      // filtered group (the paper rim) or the part group, so a piece moves
+      // whole and keeps its rim
+      const units = new Set();
+      targets.forEach(t => {
+        let el = t;
+        while (el.parentNode && el.parentNode !== svg && el.parentNode.nodeType === 1 &&
+          !el.parentNode.hasAttribute('filter') && !el.parentNode.hasAttribute('data-part')) el = el.parentNode;
+        if (el !== svg && !el.hasAttribute('data-part')) units.add(el);
+        else if (el.hasAttribute && el.hasAttribute('data-part')) units.add(t);
+      });
+      // the extras group fades with the divider (opacity set live): all live
+      svg.querySelectorAll('.dn-fxg').forEach(g => units.add(g));
+      units.forEach(u => u.setAttribute('data-live', ''));
+      // the picture: a copy without the live bits
+      const still = svg.cloneNode(true);
+      still.classList.remove('is-playing');
+      still.querySelectorAll('[data-live]').forEach(n => n.remove());
+      if (!still.getAttribute('xmlns')) still.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+      const img = new Image();
+      img.className = 'dn-still';
+      img.alt = '';
+      img.setAttribute('aria-hidden', 'true');
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(still));
+      const swap = () => {
+        if (!svg.isConnected) return;
+        img.style.translate = svg.style.translate;
+        svg.parentNode.insertBefore(img, svg);
+        // the live SVG keeps only the animated pieces (and what holds them)
+        Array.from(svg.querySelectorAll('[data-part] *')).forEach(n => {
+          if (!n.isConnected || n.closest('[data-live]') || n.querySelector('[data-live]')) return;
+          n.remove();
+        });
+      };
+      (img.decode ? img.decode() : Promise.reject()).then(swap, () => { img.onload = swap; });
+    });
+  }
+
   function attach(host) {
     if (host.__dn) return;
+    // stillify(host);   (off: splitting pieces from their shared rims / gradients broke the art)
     const svg = host.querySelector('.layer svg[data-dn-page]');
     const page = svg && (window.BOOK_PAGES || [])[Number(svg.getAttribute('data-dn-page'))];
     const ground = placeGround(page);
@@ -248,7 +304,7 @@
     // pictures are cached at load, so a ground is quick to make on the turn
     // clip the new ground right away (before the leaf copies it), so the
     // turning page never shows the other half's meadow
-    if (ground) { const gw = ground.offsetWidth; reveal(ground.querySelector('.dn-g-night'), 'n', shared, gw); reveal(ground.querySelector('.dn-g-day'), 'd', shared, gw); }
+    if (ground) { const gw = ground.offsetWidth; reveal(ground.querySelector('.dn-g-night'), 'n', shared, gw); }
     leafLands(ground);
     // phones (portrait): size the standing scene to the book's near edge, so
     // pieces near the sides (the squirrel) stay on screen
@@ -342,14 +398,14 @@
       // Both scenes stay painted: each half is moved behind a sliding window
       // (translate only), so a drag frame is pure compositing, no repaint
       if (ground) {
-        reveal(gNight, 'n', s, geo.gw); reveal(gDay, 'd', s, geo.gw);
+        reveal(gNight, 'n', s, geo.gw);   // the day meadow under it never moves
       }
       // all night / all day: the unseen half is hidden outright, so the
       // browser keeps no pictures for it (half the page's layers gone)
-      const hideN = end === 0, hideD = end === 1;
+      // (only at rest: a finger on the divider shows both again at once,
+      // before anything moves; the meadow is never hidden)
+      const hideN = !dragging && end === 0, hideD = !dragging && end === 1;
       layers.forEach(L => { L.el.style.visibility = (L.side === 'n' ? hideN : hideD) ? 'hidden' : ''; });
-      if (gNight) gNight.style.visibility = hideN ? 'hidden' : '';
-      if (gDay) gDay.style.visibility = hideD ? 'hidden' : '';
       layers.forEach(L => {
         let f = s;
         if (end != null) f = end;
@@ -519,8 +575,8 @@
     f = clamp01(f);
     const d = side === 'n' ? -(1 - f) * W : f * W;
     el.style.translate = `${d.toFixed(1)}px 0`;
-    const inner = el.firstElementChild;
-    if (inner) inner.style.translate = `${(-d).toFixed(1)}px 0`;
+    // every picture in the box (a layer holds its still <img> + live <svg>)
+    for (const inner of el.children) inner.style.translate = `${(-d).toFixed(1)}px 0`;
   }
   // The engine sizes a pop-up scene from the page's height; on a portrait
   // phone the tilted page is short and wide, so the scene came out about

@@ -19,9 +19,15 @@
    (extra full-scene layers made every frame of the flip costly on phones). */
 .obj-host .layer[data-part^="dn-n-"], .obj-host .layer[data-part^="dn-d-"],
 .spread > .dn-ground .dn-g-night, .spread > .dn-ground .dn-g-day { overflow: hidden; }
-body.dn-live .dn-host .layer[data-part^="dn-n-"] > svg, body.dn-live .dn-host .layer[data-part^="dn-d-"] > svg,
-body.dn-live .spread > .dn-ground .dn-g-night, body.dn-live .spread > .dn-ground .dn-g-day,
-body.dn-live .spread > .dn-ground .dn-g > svg, body.dn-live .spread > .dn-ground .dn-g > img, body.dn-live .spread > .dn-ground .dn-g > .dn-gi { will-change: transform; }
+body.dn-live .dn-host .layer[data-part^="dn-n-"] > :is(svg, img), body.dn-live .dn-host .layer[data-part^="dn-d-"] > :is(svg, img) { will-change: transform; }
+/* The meadow: the day picture lies flat and whole underneath (never moved,
+   no layer of its own); only the night picture on top slides its window.
+   That window + its picture are kept on the GPU all the time (2 layers):
+   switching them on / off with each drag dropped and re-drew the meadow,
+   which was the blink. */
+.spread > .dn-ground .dn-g-day { overflow: visible; }
+.spread > .dn-ground .dn-g-night, .spread > .dn-ground .dn-g-night > .dn-gi,
+.spread > .dn-ground .dn-g-night > img, .spread > .dn-ground .dn-g-night > svg { will-change: transform; }
 /* the plain stand-in for the meadow on a turning leaf (phones, slider.js) */
 .dn-leaf-flat { position: absolute; top: 0; bottom: 0; }
 
@@ -205,3 +211,5 @@ body:not(.dn-slider-on) .obj-slot.is-caption .body-line { font-size: clamp(12px,
 /* shared meadow + the page's own printed bits on top (scene.js groundDayNight) */
 .dn-ground .dn-gi { position: absolute; inset: 0; }
 .dn-ground .dn-gi > img, .dn-ground .dn-gi > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* a layer's still picture (slider.js stillify), under its live SVG bits */
+.obj-host .layer > img.dn-still { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
