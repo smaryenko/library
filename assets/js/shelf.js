@@ -162,8 +162,14 @@
       HTMLScriptElement.supports('speculationrules')) &&
       !(navigator.connection && navigator.connection.saveData) &&
       !((navigator.deviceMemory || 4) <= 2);
+    let specPaused = false;
+    window.addEventListener('library-saving', () => {
+      specPaused = true; clearTimeout(specTimer); specUrl = '';
+      if (specEl) { specEl.remove(); specEl = null; }
+    });
+    window.addEventListener('library-saved', () => { specPaused = false; prepareFront(); });
     function prepareFront() {
-      if (!canSpec) return;
+      if (!canSpec || specPaused) return;
       clearTimeout(specTimer);
       specTimer = setTimeout(() => {
         const c = cards[front];
@@ -472,7 +478,36 @@
         // the page downloads into the worker's cache itself: no message to a
         // worker that may be an older version (one that ignored 'cache-all'
         // left the button on 0% for good)
-        saveAll().then(refreshLocal, refreshLocal);
+        // no background book prerender while saving: it competes for the
+        // same storage and network
+        window.dispatchEvent(new Event('library-saving'));
+        // a stalled save (no file done for 30 s) shows Retry instead of
+        // sitting on the same percentage for good
+        let lastDone = Date.now();
+        const onProg = () => { lastDone = Date.now(); };
+        window.addEventListener('library-save-progress', onProg);
+        const watch = setInterval(() => {
+          if (!saving) { clearInterval(watch); return; }
+          if (Date.now() - lastDone > 30000) {
+            clearInterval(watch);
+            saving = false;
+            label('Retry saving', false, 'Saving stalled. Try again', null, 'retry');
+          }
+        }, 5000);
+        const end = () => {
+          clearInterval(watch);
+          window.removeEventListener('library-save-progress', onProg);
+          window.dispatchEvent(new Event('library-saved'));
+          refreshLocal();
+        };
+        saveAll().then(end, err => {
+          // failed before or during the downloads (no manifest, storage
+          // error): say so at once rather than staying on "Saving 0%"
+          console.warn('[offline] save failed', err);
+          saving = false;
+          label('Retry saving', false, 'Saving failed. Try again', null, 'retry');
+          end();
+        });
       });
       return saveBtn;
     }
@@ -630,9 +665,22 @@
       const todo = all.filter((p, i) => !ok[i]).map(p => new URL(p, scope).href);
       // files no longer in the manifest (removed from a book): drop them
       const keep = new Set(all.map(p => new URL(p, scope).href).concat(murl));
-      (await cache.keys()).forEach(k => { if (!keep.has(k.url.split('?')[0])) cache.delete(k); });
+      // every stored copy by path (one keys() call), so each saved file can
+      // drop its older ?v= copies without scanning the whole cache again
+      // (a keys(url, { ignoreSearch }) per file stalled the save on phones)
+      const stored = new Map();
+      (await cache.keys()).forEach(k => {
+        const u = k.url.split('?')[0];
+        if (!keep.has(u)) { cache.delete(k); return; }
+        if (!stored.has(u)) stored.set(u, []);
+        stored.get(u).push(k);
+      });
       let done = 0;
-      const step = () => { finished = done >= todo.length; saving_(todo.length ? Math.floor(100 * done / todo.length) : 100); };
+      const step = () => {
+        finished = done >= todo.length;
+        window.dispatchEvent(new Event('library-save-progress'));
+        if (saving) saving_(todo.length ? Math.floor(100 * done / todo.length) : 100);
+      };
       step();
       // A few files at a time (SAVE_POOL), each tried twice. Requesting all of
       // them at once (400+ files, 26 MB since the photo books) made phones
@@ -651,7 +699,7 @@
             const r = await fetch(url, { cache: 'no-cache', headers: { 'x-offline-save': '1' } });
             if (!r.ok) { why = 'HTTP ' + r.status; break; }   // gone (404): retrying won't help
             // old ?v= copies of this file go, the fresh stamped copy stays
-            const olds = await cache.keys(url, { ignoreSearch: true });
+            const olds = stored.get(url.split('?')[0]) || [];
             await cache.put(url, await stamp(r));
             await Promise.all(olds.filter(k => k.url !== url).map(k => cache.delete(k)));
             why = '';

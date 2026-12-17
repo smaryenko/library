@@ -1,5 +1,5 @@
 {
- "bytes": 39037778,
+ "bytes": 39039892,
  "shell": [
   "./",
   "index.html",
@@ -820,7 +820,7 @@
   "assets/js/photocut.js": 11554,
   "assets/js/pinch.js": 3550,
   "assets/js/pseudo3d-object.js": 15520,
-  "assets/js/shelf.js": 36567,
+  "assets/js/shelf.js": 38681,
   "assets/js/stories.js": 22394,
   "assets/js/storybook.js": 58834,
   "assets/js/webgl-stage.js": 14923,
@@ -1438,8 +1438,8 @@
   "books/xmas/pages.js": 4680
  },
  "hashes": {
-  "./": "a1993f25a6115cc8",
-  "index.html": "a1993f25a6115cc8",
+  "./": "fe5b08d1981c6ff2",
+  "index.html": "fe5b08d1981c6ff2",
   "manifest.webmanifest": "e4759c5e3e2a7a02",
   "assets/apple-touch-icon.png": "618828e1fb9b8279",
   "assets/css/book.css": "71bff5c7d3099a39",
@@ -1464,7 +1464,7 @@
   "assets/js/photocut.js": "fcb1536afb390007",
   "assets/js/pinch.js": "ed78a5050e0f1d06",
   "assets/js/pseudo3d-object.js": "a37294a01e21a683",
-  "assets/js/shelf.js": "ee43b0d7989cd7bc",
+  "assets/js/shelf.js": "1c6d4317e258d6b8",
   "assets/js/stories.js": "cb6b4c60ea65be38",
   "assets/js/storybook.js": "14c78b4126133fee",
   "assets/js/webgl-stage.js": "b337ce5b9e361a2c",
