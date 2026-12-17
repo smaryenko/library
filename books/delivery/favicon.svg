@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- a cardboard parcel with a red ribbon going up an arrow -->
+  <rect width="64" height="64" rx="12" fill="#2f5f8f"/>
+  <path d="M12 30 L32 22 L52 30 L52 52 L32 58 L12 52Z" fill="#c8995c" stroke="#3b2a1a" stroke-width="2.6" stroke-linejoin="round"/>
+  <path d="M12 30 L32 37 L52 30 M32 37 L32 58" fill="none" stroke="#3b2a1a" stroke-width="2.4"/>
+  <path d="M22 26 L42 33.5 L42 41" fill="none" stroke="#d8312a" stroke-width="3.6"/>
+  <path d="M32 4 L42 15 L36 15 L36 20 L28 20 L28 15 L22 15Z" fill="#ffe27a" stroke="#3b2a1a" stroke-width="2.2" stroke-linejoin="round"/>
+</svg>

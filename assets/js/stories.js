@@ -516,5 +516,31 @@ window.STORIES = [
     theme: '#24366e',
     hint: 'Space, Enter or a tap read the comic panel by panel \u00b7 the arrow turns the page',
     backdrop: 'mountRocketcat' // books/rocketcat/assets/js/backdrop.js
+  },
+  {
+    id: 'body',
+    category: 'non-fiction',
+    title: 'My Amazing Body',
+    blurb: 'Slide the line to peek inside: bones, heart, lungs, tummy, brain and muscles!',
+    cover: 'books/body/cover.jpg',
+    favicon: 'books/body/favicon.svg',
+    og: 'books/body/og.png',
+    url: 'books/body/',
+    accent: '#ffd36e',
+    theme: '#1f4f7a',
+    hint: 'Drag the line to see inside \u00b7 point at or tap a tag for a fact \u00b7 swipe to turn'
+  },
+  {
+    id: 'delivery',
+    category: 'puzzle',
+    title: 'Up, Up, Delivery!',
+    blurb: 'Help the delivery man carry a birthday present up a magic tower, fixing a jigsaw on every floor.',
+    cover: 'books/delivery/cover.jpg',
+    favicon: 'books/delivery/favicon.svg',
+    og: 'books/delivery/og.png',
+    url: 'books/delivery/',
+    accent: '#ffe27a',
+    theme: '#2f5f8f',
+    hint: 'Pick a parcel to start \u00b7 drag the pieces to fix each floor \u00b7 the up arrow climbs, the down arrow goes back'
   }
 ];

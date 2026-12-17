@@ -16,8 +16,8 @@ other new looks: `books/alphabet/` (a linocut A-Z on the pair layout),
 `books/questions/` (a felt board that asks questions),
 `books/carworks/` (a technical cutaway of a car) and `books/planet/`
 (Minicharts-style hand-drawn objects and charts), `books/hiding/`
-(scratch-off pictures) and `books/rocketcat/` (a comic read panel by
-panel); three.js is vendored in
+(scratch-off pictures), `books/rocketcat/` (a comic read panel by
+panel) and `books/body/` (an outside / x-ray divider with tap-to-read facts); three.js is vendored in
 `assets/vendor/three/` (MIT) so it works offline.
 
 ## Books on the shelf
@@ -52,6 +52,7 @@ panel); three.js is vendored in
 | Around the World | `aroundworld` | paper globe (three.js) | `paper-globe-books.md` |
 | The Red Racer | `redracer` | toy bricks (three.js) | `brick-books.md` |
 | Rocket Cat | `rocketcat` | comic pages | `comic-books.md` |
+| My Amazing Body | `body` | outside / x-ray divider | `slider-books.md` (flat variant) |
 
 `books/preview/` is a local, git-ignored style preview, not on the shelf.
 A book can also use the **pop-up layout**: one wide scene over the whole spread

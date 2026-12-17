@@ -132,3 +132,13 @@ faces: forward = front gets the old right half, back gets the new left half
   above the bottom nav when they'd overlap (ignored on phone landscape, where
   the nav is a left column).
 - Smaller grip and text under `(max-aspect-ratio: 3/4), (max-width: 800px)`.
+
+## Flat variant (no perspective): `books/body/`
+
+A divider over flat pictures on a full-stage layer (no open book, no ground):
+`books/body/assets/js/xray.js` keeps daynight's attach pattern, the
+translate-based `reveal()`, the `role="slider"` handle (keys, snap 0 / 0.5 / 1,
+aria), `stopPropagation` on every handle event, the position shared across
+turns and the 260 / 700 ms re-measure on resize; it drops the ground, the
+corner markers, `seamAt`, `DEPTH_V` and the leaf painting. The seam is one
+screen x across all figures on the page; each figure gets its own fraction.

@@ -1,0 +1,223 @@
+/* UP, UP, DELIVERY!: the tower layer over the engine (tower.js), the jigsaw
+   (jigsaw.js) and the floor effects (effects.js). Book-local; the shared
+   book.css is untouched. */
+body.dl-up .book, body.dl-up .obj-slot.is-caption, body.dl-up .page-nav { visibility: hidden !important; }
+.dl-layer { position: fixed; inset: 0; z-index: 11; overflow: hidden; touch-action: none;
+  -webkit-user-select: none; user-select: none; font-family: 'Nunito', 'Fredoka', system-ui, sans-serif; }
+.dl-sky { position: absolute; inset: 0; background: #17130f; }
+.dl-tower { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform;
+  transition: transform 1.3s cubic-bezier(.45, .05, .35, 1); }
+.dl-tower.is-instant { transition: none; }
+
+.dl-floor { position: absolute; left: 0; overflow: hidden; background: #2e231b;
+  box-shadow: 0 0 0 2px rgba(60, 40, 25, .35); }
+.dl-floor.is-cur { z-index: 50 !important; box-shadow: 0 0 0 4px #e8b830, 0 0 0 7px rgba(90, 60, 10, .6), 0 0 26px 6px rgba(255, 205, 80, .45); }
+.dl-floor .dl-bg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; transition: opacity .5s, filter .5s; }
+.dl-floor.is-ahead .dl-bg, .dl-floor.is-ahead .dl-spr { filter: brightness(.38) saturate(.5); }
+.dl-floor.is-ahead .dl-fxbox { display: none; }
+.dl-floor.is-ghost .dl-bg { opacity: .2; filter: grayscale(.7); }
+.dl-floor.is-ghost .dl-spr, .dl-floor.is-ghost .dl-fxbox { opacity: 0; }
+.dl-spr, .dl-fxbox { transition: opacity .5s; }
+.dl-spr { position: absolute; pointer-events: none; }
+.dl-spr img { width: 100%; height: 100%; display: block; }
+.dl-man { position: absolute; left: 0; top: 0; z-index: 30; pointer-events: none; transform-origin: 50% 100%; will-change: transform; }
+.dl-man img { width: 100%; height: 100%; display: block; filter: drop-shadow(0 3px 2px rgba(0, 0, 0, .3)); }
+/* the parcels on the street */
+.dl-parcels { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 46%; display: flex; align-items: flex-end; justify-content: space-around;
+  z-index: 20; padding: 2.5% 2% 5%; border-radius: 18px; background: rgba(23, 19, 15, .45); box-shadow: 0 0 0 3px rgba(232, 184, 48, .8); }
+.dl-parcel { position: relative; padding: 0; border: 0; background: none; cursor: pointer; aspect-ratio: 60 / 54; transition: transform .15s;
+  filter: drop-shadow(0 4px 3px rgba(0, 0, 0, .35)); animation: dl-hop 2.4s ease-in-out infinite; }
+.dl-parcel:nth-child(2) { animation-delay: .3s; } .dl-parcel:nth-child(3) { animation-delay: .6s; }
+.dl-parcel svg { width: 100%; height: 100%; display: block; }
+.dl-parcel span { position: absolute; left: 50%; bottom: -1.5em; transform: translateX(-50%); font: 700 clamp(11px, 1.6vmin, 16px) 'Fredoka', system-ui, sans-serif;
+  color: #fff; background: rgba(40, 30, 20, .7); border-radius: 999px; padding: .05em .6em; }
+.dl-parcel.is-on { filter: drop-shadow(0 0 6px #ffe27a) drop-shadow(0 0 3px #ffe27a); }
+.dl-parcel:hover { transform: scale(1.08); }
+.dl-parcel:focus-visible { outline: 3px solid #ffe27a; outline-offset: 3px; border-radius: 6px; }
+@keyframes dl-hop { 0%, 80%, 100% { translate: 0 0; } 88% { translate: 0 -10%; } }
+/* caption + buttons */
+.dl-ui { position: absolute; left: 0; right: 0; bottom: 0; z-index: 40; display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding: 0 10px 10px; pointer-events: none; }
+.dl-cap { max-width: min(720px, 94vw); background: rgba(255, 250, 238, .94); color: #3b2a1a; border-radius: 16px; padding: 8px 16px;
+  box-shadow: 0 4px 14px rgba(40, 25, 10, .3); text-align: center; pointer-events: auto; }
+.dl-text { margin: 0; font-size: clamp(15px, 2.3vmin, 21px); line-height: 1.35; font-weight: 700; }
+.dl-note { margin: 2px 0 0; font-size: clamp(12px, 1.8vmin, 16px); color: #8a5a20; min-height: 0; }
+.dl-note:empty { display: none; }
+.dl-row { display: flex; gap: 10px; pointer-events: auto; }
+.dl-btn { display: inline-flex; align-items: center; gap: 6px; min-width: 48px; height: 48px; padding: 0 12px; border: 0; border-radius: 999px;
+  background: rgba(28, 48, 84, .78); color: #fff; font: 700 15px 'Fredoka', system-ui, sans-serif; cursor: pointer; justify-content: center; }
+.dl-btn svg { width: 24px; height: 24px; }
+.dl-btn[hidden] { display: none; }
+.dl-btn:hover { background: rgba(28, 48, 84, .92); }
+.dl-btn:focus-visible, .dl-mode:focus-visible { outline: 3px solid #9ec2ff; outline-offset: 2px; }
+.dl-btn[aria-disabled="true"] { opacity: .45; }
+.dl-up.is-locked { background: rgba(90, 80, 70, .7); }
+.dl-up.is-ready { background: #2f9e4f; animation: dl-pulse 1.4s ease-in-out infinite; }
+.dl-btn.is-nudge, .dl-mode.is-nudge { animation: dl-nudge .4s; }
+@keyframes dl-pulse { 50% { box-shadow: 0 0 0 8px rgba(47, 158, 79, .25); } }
+@keyframes dl-nudge { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+.dl-mode { position: absolute; top: 12px; right: 64px; z-index: 41; width: 48px; height: 48px; border: 0; border-radius: 50%; padding: 8px;
+  background: rgba(28, 48, 84, .78); cursor: pointer; }
+.dl-mode svg { width: 100%; height: 100%; display: block; }
+.dl-mode i { position: absolute; right: 2px; bottom: 2px; min-width: 18px; height: 18px; border-radius: 9px; background: #ffe27a; color: #3b2a1a;
+  font: 700 11px/18px 'Fredoka', system-ui, sans-serif; font-style: normal; }
+.dl-mode[data-mode="easy"] i::after { content: '6'; }
+.dl-mode[data-mode="medium"] i::after { content: '12'; }
+.dl-mode[data-mode="hard"] i::after { content: '24'; }
+.dl-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+/* the jigsaw */
+.dl-board { position: absolute; inset: 0; z-index: 30; outline: none; touch-action: none; transition: opacity .45s; }
+.dl-board:focus-visible { box-shadow: inset 0 0 0 4px rgba(158, 194, 255, .8); }
+.dl-guide { position: absolute; z-index: 1; pointer-events: none; display: block;
+  box-shadow: 0 0 0 4px #e8b830, 0 0 0 7px rgba(90, 60, 10, .6), 0 0 26px 6px rgba(255, 205, 80, .45); }
+.dl-target { z-index: 5000; }
+.dl-board.is-gone { opacity: 0; pointer-events: none; }
+.dl-piece { position: absolute; left: 0; top: 0; transform-origin: 50% 50%; cursor: grab; pointer-events: none;
+  filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .4)); }
+.dl-piece.is-drag { filter: drop-shadow(0 8px 8px rgba(0, 0, 0, .45)); }
+.dl-piece.is-placed { filter: none; }
+.dl-piece.is-snap { transition: transform .16s ease-out; }
+.dl-board.is-finishing .dl-piece { transition: transform .7s cubic-bezier(.3, .7, .3, 1); }
+.dl-piece.is-sel { filter: drop-shadow(0 0 4px #ffe27a) drop-shadow(0 0 3px #ffe27a); }
+.dl-piece.is-hint { animation: dl-wiggle .9s ease-in-out; }
+@keyframes dl-wiggle { 20%, 60% { rotate: -6deg; } 40%, 80% { rotate: 6deg; } }
+.dl-target { position: absolute; left: 0; top: 0; border-radius: 8px; opacity: 0; pointer-events: none;
+  box-shadow: 0 0 0 3px #ffe27a, 0 0 18px 6px rgba(255, 226, 122, .7); }
+.dl-target.is-on { animation: dl-target 2.2s ease-out; }
+@keyframes dl-target { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+/* sprites: the idle motions (on the wrapper's img, so a tap hop can use the wrapper) */
+.dl-a-peck img { transform-origin: 50% 90%; animation: dl-peck 3.2s ease-in-out infinite; }
+.dl-a-breathe img { transform-origin: 50% 100%; animation: dl-breathe 3.6s ease-in-out infinite; }
+.dl-a-bob img { animation: dl-bob 3s ease-in-out infinite; }
+.dl-a-swing img { transform-origin: 50% 0; animation: dl-swing 4s ease-in-out infinite; }
+.dl-a-blink img { transform-origin: 50% 50%; animation: dl-blink 5s ease-in-out infinite; }
+.dl-a-slide img { animation: dl-slide 7s ease-in-out infinite; }
+.dl-a-spin img { animation: dl-spin 4s linear infinite; }
+.dl-a-sway img { transform-origin: 50% 100%; animation: dl-sway 5s ease-in-out infinite; }
+.dl-a-wobble img { transform-origin: 50% 100%; animation: dl-wobble 1.1s ease-in-out infinite; }
+@keyframes dl-peck { 0%, 70%, 100% { transform: rotate(0); } 78%, 92% { transform: rotate(30deg) translateY(8%); } 85% { transform: rotate(4deg); } }
+@keyframes dl-breathe { 50% { transform: scale(1.06, 1.14); } }
+@keyframes dl-bob { 50% { transform: translateY(-14%) rotate(-6deg); } }
+@keyframes dl-swing { 25% { transform: rotate(10deg); } 75% { transform: rotate(-10deg); } }
+@keyframes dl-blink { 0%, 92%, 100% { transform: none; } 95% { transform: scaleY(.8) translateY(8%) rotate(-8deg); } }
+@keyframes dl-slide { 0%, 100% { transform: translateX(0); } 45%, 55% { transform: translateX(-90%); } }
+@keyframes dl-spin { to { transform: rotate(360deg); } }
+@keyframes dl-sway { 25% { transform: rotate(7deg) translateY(-8%); } 75% { transform: rotate(-7deg) translateY(3%); } }
+@keyframes dl-wobble { 25% { transform: rotate(12deg); } 75% { transform: rotate(-12deg); } }
+.dl-floor.is-play .dl-spr { animation: dl-tap .6s ease-out; }
+@keyframes dl-tap { 40% { transform: translateY(-20%) scale(1.15); } }
+/* effects */
+.dlfx { position: absolute; pointer-events: none; }
+.dlfx-glow { border-radius: 50%; background: radial-gradient(closest-side, var(--c), transparent); mix-blend-mode: screen; opacity: .8;
+  animation: dlfx-pulse 2.4s ease-in-out infinite; }
+@keyframes dlfx-pulse { 0%, 100% { opacity: .55; transform: scale(.9); } 50% { opacity: 1; transform: scale(1.25); } }
+.dlfx-beam { background: linear-gradient(rgba(255, 250, 210, .9), rgba(255, 250, 210, 0)); transform: skewX(-14deg); transform-origin: 0 0;
+  mix-blend-mode: screen; animation: dlfx-beam 5s ease-in-out infinite; opacity: .35; }
+@keyframes dlfx-beam { 50% { opacity: 1; } }
+.dlfx-shimmer { background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, .8) 50%, transparent 70%) 0 0 / 300% 100%;
+  mix-blend-mode: screen; animation: dlfx-shim 2.6s linear infinite; border-radius: 30%; }
+@keyframes dlfx-shim { from { background-position: 100% 0; } to { background-position: -50% 0; } }
+.dlfx-fly { animation: dlfx-fly 8s ease-in-out infinite; filter: hue-rotate(var(--hue)); }
+.dlfx-fly i { position: absolute; top: 0; width: 50%; height: 100%; background: radial-gradient(circle at 50% 40%, #ffd23f, #ff7a00 70%);
+  border-radius: 60% 60% 40% 40%; animation: dlfx-flap .25s ease-in-out infinite alternate; }
+.dlfx-fly i:first-child { left: 0; transform-origin: 100% 50%; } .dlfx-fly i:last-child { right: 0; transform-origin: 0 50%; }
+@keyframes dlfx-flap { to { transform: scaleX(.25); } }
+@keyframes dlfx-fly { 25% { translate: 260% -160%; } 50% { translate: 480% 40%; } 75% { translate: 180% 200%; } }
+.dlfx-drop { background: #9fd8ff; border-radius: 50% 50% 50% 50% / 70% 70% 30% 30%; opacity: 0; animation: dlfx-drop 1.2s ease-in infinite; }
+@keyframes dlfx-drop { 0% { opacity: 0; transform: none; } 10% { opacity: 1; } 100% { opacity: 0; transform: translateY(700%); } }
+.dlfx-fire { border-radius: 50% 50% 40% 40%; background: radial-gradient(closest-side, #fff3a0, #ff9a2a 60%, transparent);
+  mix-blend-mode: screen; animation: dlfx-fire .35s ease-in-out infinite alternate; }
+@keyframes dlfx-fire { to { transform: scale(1.3, .85) translateY(-6%); opacity: .75; } }
+.dlfx-steam { border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 255, 255, .95), transparent); opacity: 0;
+  animation: dlfx-steam 3.6s ease-out infinite; }
+@keyframes dlfx-steam { 0% { opacity: 0; transform: translateY(0) scale(.6); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-260%) scale(2.4); } }
+.dlfx-dust { border-radius: 50%; background: #fff6c8; box-shadow: 0 0 6px 2px rgba(255, 240, 180, .8); animation: dlfx-dust 4s ease-in-out infinite; }
+@keyframes dlfx-dust { 50% { translate: 600% -800%; opacity: .4; } }
+.dlfx-spot { border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 120, 200, .95), transparent); mix-blend-mode: screen;
+  animation: dlfx-hue 4s linear infinite; }
+@keyframes dlfx-hue { to { filter: hue-rotate(360deg); } }
+.dlfx-note { font: 700 clamp(20px, 5vmin, 46px) serif; color: #fff2a8; text-shadow: 0 0 10px #ffb43a, 0 0 3px #ff8a00; opacity: 0; animation: dlfx-note 3.3s ease-out infinite; }
+@keyframes dlfx-note { 0% { opacity: 0; transform: translate(0, 0); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(120%, -420%) rotate(25deg); } }
+.dlfx-flake { border-radius: 50%; background: #fff; opacity: .9; animation: dlfx-snow 8s linear infinite; }
+@keyframes dlfx-snow { to { transform: translate(var(--dx), 120vmin); } }
+.dlfx-glint { background: radial-gradient(closest-side, #fff, rgba(255, 255, 255, 0)); clip-path: polygon(50% 0, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0 50%, 42% 42%);
+  opacity: 0; animation: dlfx-glint 4s ease-in-out infinite; }
+.dlfx-small { animation-duration: 2.6s; }
+@keyframes dlfx-glint { 0%, 60%, 100% { opacity: 0; transform: scale(.4) rotate(0); } 78% { opacity: 1; transform: scale(1.6) rotate(45deg); } }
+.dlfx-flutter { background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .6), transparent) 0 0 / 40% 100% no-repeat;
+  mix-blend-mode: screen; animation: dlfx-flutter 3s linear infinite; }
+@keyframes dlfx-flutter { from { background-position: -40% 0; } to { background-position: 140% 0; } }
+/* rooftop: the kite and the confetti */
+.dl-kite { position: absolute; width: 18%; z-index: 25; transform: translate(-50%, -50%) scale(.2); opacity: 0;
+  transition: left 3.2s cubic-bezier(.3, .6, .4, 1), top 3.2s cubic-bezier(.3, .6, .4, 1), transform 3.2s ease-out, opacity .4s; }
+.dl-kite.is-up { left: 64% !important; top: 18% !important; transform: translate(-50%, -50%) scale(1); opacity: 1; }
+.dl-kite-fly { animation: dl-kite 3.4s ease-in-out infinite; transform-origin: 50% 20%; }
+.dl-kite img { width: 100%; display: block; }
+@keyframes dl-kite { 25% { transform: rotate(-7deg) translate(-4%, -3%); } 75% { transform: rotate(6deg) translate(4%, 2%); } }
+.dl-confetti { position: absolute; inset: 0; z-index: 35; pointer-events: none; overflow: hidden; }
+.dl-confetti i { position: absolute; top: -4vh; width: 1.2vmin; height: 1.8vmin; border-radius: 2px; animation: dl-confetti 3s ease-in forwards; }
+@keyframes dl-confetti { to { transform: translate(var(--dx), 112vh) rotate(var(--r)); } }
+@media (prefers-reduced-motion: reduce) {
+  .dl-layer *, .dl-layer *::before, .dl-layer *::after { animation: none !important; transition: none !important; }
+  .dlfx-glow { opacity: .7; }
+  .dlfx-steam, .dlfx-drop, .dlfx-note, .dlfx-flake, .dlfx-glint, .dlfx-dust, .dlfx-fly, .dlfx-shimmer, .dlfx-flutter, .dlfx-beam { display: none; }
+  .dl-target.is-on { opacity: 1; }
+}
+
+/* the only floor effect: a glow that rides across the picture once it is fixed */
+.dl-shine { position: absolute; inset: 0; z-index: 20; pointer-events: none; opacity: 0;
+  background: linear-gradient(105deg, transparent 0%, transparent 38%, rgba(255, 244, 200, .0) 40%, rgba(255, 244, 200, .75) 50%, rgba(255, 244, 200, 0) 60%, transparent 62%) 0 0 / 260% 100% no-repeat;
+  mix-blend-mode: screen; }
+.dl-floor.is-shine .dl-shine { animation: dl-shine 1.8s ease-in-out 1; }
+@keyframes dl-shine { 0% { opacity: 1; background-position: 120% 0; } 85% { opacity: 1; } 100% { opacity: 0; background-position: -30% 0; } }
+.dl-floor.is-shine { animation: dl-shine-glow 1.8s ease-out 1; }
+@keyframes dl-shine-glow { 40% { filter: brightness(1.18) saturate(1.1); } }
+
+/* whole-book reset (top) + confirmation */
+.dl-wipe { position: absolute; top: 12px; right: 116px; z-index: 41; width: 48px; height: 48px; border: 0; border-radius: 50%; padding: 12px;
+  background: rgba(28, 48, 84, .78); color: #fff; cursor: pointer; }
+.dl-wipe svg { width: 100%; height: 100%; display: block; }
+.dl-wipe:focus-visible { outline: 3px solid #9ec2ff; outline-offset: 2px; }
+.dl-ask { border: 3px solid #e7b84a; border-radius: 18px; background: #fffaee; color: #3b2a1a; padding: 18px 20px; max-width: min(420px, 90vw);
+  text-align: center; font: 700 clamp(16px, 2.4vmin, 20px)/1.35 'Fredoka', system-ui, sans-serif; box-shadow: 0 10px 30px rgba(0,0,0,.45); }
+.dl-ask::backdrop { background: rgba(15, 10, 5, .6); }
+.dl-ask p { margin: 0 0 14px; }
+.dl-ask-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.dl-ask-yes { background: #b8452f; }
+.dl-ask-yes:hover { background: #9c3824; }
+/* caption keeps room for 3 lines so the picture never shifts */
+.dl-cap { min-height: calc(3 * 1.35 * clamp(15px, 2.3vmin, 21px) + 16px); display: flex; flex-direction: column; justify-content: center; box-sizing: border-box; }
+
+/* only the current floor is in colour; the others step back so the loose pieces read clearly */
+.dl-floor:not(.is-cur) .dl-bg, .dl-floor:not(.is-cur) .dl-spr { filter: grayscale(.85) brightness(.42); }
+.dl-floor:not(.is-cur) .dl-fxbox { opacity: 0; }
+/* loose pieces: the gold edge is drawn in jigsaw.js; one light shadow only (filters are heavy on phones) */
+.dl-piece { filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .4)); }
+.dl-piece.is-drag { filter: drop-shadow(0 6px 6px rgba(0, 0, 0, .45)); }
+.dl-piece.is-placed { filter: none; }
+.dl-piece.is-sel { filter: drop-shadow(0 0 4px #ffe27a); }
+.dl-btn:disabled { opacity: .4; cursor: default; }
+/* phones: icon-only round buttons in one row that fits */
+@media (max-width: 600px) {
+  .dl-row { gap: 8px; width: 100%; justify-content: center; }
+  .dl-btn { width: 48px; min-width: 48px; padding: 0; flex: none; }
+  .dl-btn span { display: none; }
+  .dl-ui { padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+  .dl-cap { padding: 6px 12px; }
+}
+
+/* no pull-to-refresh / bounce while the tower is up */
+html:has(body.dl-up), body.dl-up { overscroll-behavior: none; overflow: hidden; height: 100%; }
+
+/* phone on its side: buttons in one column on the left, the caption one line at the bottom */
+body.dl-side .dl-ui { padding: 0 8px 6px 64px; }
+body.dl-side .dl-cap { display: block; max-width: 100%; min-height: 0; padding: 5px 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: 12px; }
+body.dl-side .dl-text, body.dl-side .dl-note { display: inline; font-size: 13px; line-height: 1.3; }
+body.dl-side .dl-note { margin-left: 8px; }
+body.dl-side .dl-note:empty { display: none; }
+body.dl-side .dl-row { position: fixed; left: 10px; top: 64px; bottom: 8px; flex-direction: column; justify-content: center; gap: 6px; width: auto; }
+body.dl-side .dl-btn { width: 42px; min-width: 42px; height: 42px; padding: 0; }
+body.dl-side .dl-btn svg { width: 22px; height: 22px; }
+body.dl-side .dl-btn span { display: none; }
+/* the confirm buttons are text buttons on every screen (the phone icon-only rules must not squash them) */
+.dl-ask .dl-btn, body.dl-side .dl-ask .dl-btn { width: auto; min-width: 120px; height: 48px; padding: 0 18px; white-space: nowrap; flex: none; }

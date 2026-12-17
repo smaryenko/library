@@ -45,12 +45,14 @@ not recorded), cropped and scaled into `img/*.jpg`. The owner chose to ship
 them **without credits** (pushed on the owner's request); this applies to
 these five books only. A watermarked reference (`speedboat`) was left out;
 the `adventure` motorcycle photo had a corner watermark that is cropped away.
-## Documented exception: owner-generated pictures (`books/hiding`, `books/aroundworld`)
-These two books are built from images the owner generated with an image
-model (references in `.kiro/reference/scratch/` and `.kiro/reference/globe/`,
-local only), then cut by the repo's tools (`tools/scratch-pair.py`,
-`tools/cut-sprites.py`) into the art files the books load. The owner chose to
-ship them; this applies to these two books only. The style frames saved from
+## Documented exception: owner-generated pictures (`books/hiding`, `books/aroundworld`, `books/body`, `books/delivery`)
+These four books are built from images the owner generated with an image
+model (references in `.kiro/reference/scratch/`, `.kiro/reference/globe/`,
+`.kiro/reference/body/` and `.kiro/reference/delivery/`, local only), then cut
+by the repo's tools (`tools/scratch-pair.py`, `tools/cut-sprites.py`,
+`tools/body-cut.py`, `tools/delivery-cut.py`) into the art files the books
+load (cut-outs, cropped and inpainted WebPs, and text-free cover/og/icon made
+from them). The owner chose to ship them; this applies to these four books only. The style frames saved from
 the "Papertrails" video stay reference-only and are never shipped.
 `books/redracer` (toy bricks) and `books/rocketcat` (the comic) are original
 art made in code, like the rest of the repo.

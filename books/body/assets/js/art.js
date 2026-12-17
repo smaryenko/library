@@ -1,0 +1,2 @@
+// My Amazing Body: picture sizes and crops, written by tools/body-cut.py (do not edit)
+window.BODY_ART = {"boy": {"w": 533, "h": 957, "crop": [245, 37, 778, 994], "organs": {"boy-heart": {"name": "heart", "box": [451, 422, 559, 542]}}}, "girl": {"w": 529, "h": 930, "crop": [247, 62, 776, 992], "organs": {"girl-lungs": {"name": "lungs", "box": [420, 394, 604, 582]}}}, "head": {"w": 699, "h": 965, "crop": [162, 59, 861, 1024], "organs": {}}};

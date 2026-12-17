@@ -100,6 +100,9 @@ Each skill is a standalone Markdown guide with a short "when to use" header.
 - `comic-books.md` — comic pages drawn in code (ink, halftone, hand
   lettering, balloons, sound effects), own layer instead of the book, read
   panel by panel; the `rocketcat` book is the reference.
+- `jigsaw-tower-books.md` — one tall building of picture floors, a jigsaw
+  cut in code per floor, up locked until solved; the `delivery` book is the
+  reference.
 
 Books without a style guide of their own (`xmas`, `race`, `reef`, `dino`,
 `seasons`) follow `svg-character-authoring.md` and
