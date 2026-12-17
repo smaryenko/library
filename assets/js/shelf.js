@@ -618,7 +618,7 @@
     // files with a hash to compare, a few at a time (same as sw.js checkAll;
     // a per-file ignoreSearch match scanned the whole cache each time and
     // held the library up for seconds on phones)
-    async function checkAll(cache, scope, paths, m) {
+    async function checkAll(cache, scope, paths, m, onProgress) {
       const ok = new Array(paths.length).fill(false);
       if (!cache) return ok;
       const byPath = new Map();
@@ -630,11 +630,13 @@
         const want = m.hashes && m.hashes[p];
         if (!want) ok[i] = true; else todo.push([i, k, want]);
       });
-      for (let j = 0; j < todo.length; j += 8) {
-        await Promise.all(todo.slice(j, j + 8).map(async ([i, k, want]) => {
+      const CHECK_POOL = 50;
+      for (let j = 0; j < todo.length; j += CHECK_POOL) {
+        await Promise.all(todo.slice(j, j + CHECK_POOL).map(async ([i, k, want]) => {
           const r = await cache.match(k);
           ok[i] = !!r && r.headers.get('x-hash') === want;
         }));
+        if (onProgress) onProgress(Math.min(todo.length, j + CHECK_POOL), todo.length);
       }
       return ok;
     }
@@ -660,8 +662,17 @@
       const cache = await caches.open(names.length ? names[names.length - 1] : 'library-v1');
       await cache.put(murl, r0);
       const all = [...new Set((m.shell || []).concat(...Object.values(m.books || {})))];
-      // new or changed files (all checks run at once)
-      const ok = await checkAll(cache, scope, all, m);
+      // new or changed files: every saved copy is checked first, with its own
+      // progress on the button ("Checking 40%"), then only the rest downloads
+      const checking = (d, t) => {
+        window.dispatchEvent(new Event('library-save-progress'));
+        if (saving) {
+          const pct = t ? Math.floor(100 * d / t) : 100;
+          label('Checking ' + pct + '%', false, 'Checking saved books, ' + pct + ' percent', pct);
+        }
+      };
+      checking(0, 1);
+      const ok = await checkAll(cache, scope, all, m, checking);
       const todo = all.filter((p, i) => !ok[i]).map(p => new URL(p, scope).href);
       // files no longer in the manifest (removed from a book): drop them
       const keep = new Set(all.map(p => new URL(p, scope).href).concat(murl));
@@ -688,7 +699,7 @@
       // and mobile Safari drops requests under that load ("Retry saving").
       // The x-offline-save header tells sw.js to pass the request straight
       // through instead of caching it a second time.
-      const SAVE_POOL = 6;
+      const SAVE_POOL = 50;   // was 6; raised on request (watch for dropped requests on iPads)
       const failed = [];               // debug: { file, why, size } for the console
       const rel = url => url.slice(scope.length);
       const one = async url => {
