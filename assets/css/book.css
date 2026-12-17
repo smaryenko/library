@@ -980,3 +980,11 @@ canvas.snow {
 @media (prefers-reduced-motion: reduce) {
   .book-loading .spinner { animation-duration: 2.4s; }
 }
+
+/* Two-layer page swap (storybook.js, window.BOOK_SWAP = 'layers'): the back
+   overlay holds the next page, drawn at its final place but invisible; the
+   turn swaps the two by opacity only. Each overlay is its own GPU layer, so
+   the swap is compositing, no repaint. */
+body.book-swap-layers .obj-overlay { will-change: opacity; transition: opacity 600ms ease; }
+.obj-overlay.is-back { opacity: .01; pointer-events: none; }
+.obj-overlay.is-back * { pointer-events: none !important; }

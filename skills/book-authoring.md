@@ -331,6 +331,13 @@ nothing special, but:
   pictures on Android) and keep `BOOK_PRERENDER = false`.
 - Page turn: `FLIP_MS` is 650 ms, 480 ms on touch screens (CSS `--flip`).
 
+- Heavy pictures: `window.BOOK_SWAP = 'layers'` (daynight) builds the next
+  page into a second overlay (`.obj-overlay.is-back`, opacity .01) at its final
+  place and swaps the two by opacity at the turn, so nothing is moved or
+  redrawn. Code that scans for shown pictures must skip `.obj-overlay.is-back`
+  and can listen for the bubbling `obj-shown` event on the host. Image and
+  pop-up pages only.
+
 ## 4b-2. Pop-up layout and live 3D scene books (shared, optional)
 
 - **Pop-up layout:** `window.BOOK_LAYOUT = 'popup'` in `pages.js` (or

@@ -63,8 +63,13 @@
     // parkGround): just show it where it is and drop the old one. Nothing is
     // moved or drawn again, so the meadow changes at once.
     if (g && g.classList.contains('dn-parked') && g.parentNode === spread) {
-      olds.forEach(o => o.remove());
+      // cross-fade with the pictures (no page flip): the new meadow, under
+      // the old one, comes up while the old one fades out, then goes
       g.classList.remove('dn-parked');
+      olds.forEach(o => {
+        o.classList.add('dn-fade-out');
+        setTimeout(() => o.remove(), 650);
+      });
       return g;
     }
     // Same kind of ground (day + night copies, or the dusk one): keep the
@@ -547,9 +552,9 @@
   // move it just under the book, so it doesn't cover the party
   function captionUnderBook() {
     const place = () => {
-      const cap = document.querySelector('.obj-overlay .obj-slot.is-caption');
+      const cap = document.querySelector('.obj-overlay:not(.is-back) .obj-slot.is-caption');
       const book = document.querySelector('.book');
-      const ov = document.querySelector('.obj-overlay');
+      const ov = document.querySelector('.obj-overlay:not(.is-back)');
       if (!cap || !book || !ov) return;
       // the engine then leaves the book where it is on every page (it used to
       // centre book + caption together here, so the finale moved the book up)
@@ -594,8 +599,17 @@
     return el;
   }
 
+  // two-layer swap (pages.js BOOK_SWAP = 'layers'): a picture built in the
+  // engine's back layer is not shown yet; it is attached when the engine says
+  // it became the shown page ('obj-shown')
+  const inBack = n => !!(n.closest && n.closest('.obj-overlay.is-back'));
+  document.addEventListener('obj-shown', e => {
+    const h = e.target;
+    if (h && h.matches && h.matches('.obj-host') && h.closest('.obj-slot')) attach(h);
+  });
   function scan(node) {
     if (!(node instanceof Element)) return;
+    if (inBack(node)) return;
     watchLeaf();
     if (node.matches('.obj-host') && node.closest('.obj-slot')) attach(node);
     else if (node.matches('.obj-slot')) node.querySelectorAll(':scope > .obj-host').forEach(attach);

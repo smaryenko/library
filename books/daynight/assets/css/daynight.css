@@ -41,6 +41,9 @@ body.dn-live .spread > .dn-ground .dn-g > svg { will-change: transform; }
 .spread > .popup-ground.is-in { animation: dn-ground-in 300ms ease-out both; }
 /* the next page's meadow, drawn ahead under the shown one (slider.js parkGround) */
 .spread > .popup-ground.dn-parked { opacity: .01; pointer-events: none; animation: none; }
+/* page change = cross-fade (no flip): meadows fade like the pictures (book.css) */
+.spread > .popup-ground { transition: opacity 600ms ease; will-change: opacity; }
+.spread > .popup-ground.dn-fade-out { opacity: 0; }
 /* the old ground stays fully opaque under the incoming one until it is
    removed, so the paper never shows through a half-faded meadow */
 .spread > .popup-ground.is-out { opacity: 1; }

@@ -21,6 +21,9 @@
 (function () {
   'use strict';
   window.BOOK_LAYOUT = 'popup';
+  // heavy pictures: the next page is built and drawn in a second layer and
+  // swapped in by opacity at the turn (storybook.js two-layer swap)
+  window.BOOK_SWAP = 'layers';
   const P = (i, place, night, day, extra) => {
     const cfg = Object.assign({ page: i, place }, extra || {});
     return { night, day, ground: () => groundDayNight(cfg), build: () => buildDayNight(cfg) };

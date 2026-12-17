@@ -48,6 +48,19 @@
   const activeObjects = [];  // mounted pseudo-3D objects to drive on tilt
 
   let overlayEl, objLeftSlot, objRightSlot;
+  // --- two-layer page swap (opt-in: window.BOOK_SWAP = 'layers') -------------
+  // For heavy pictures. The next page is built into a second overlay (backOverlay,
+  // stacked exactly on the shown one, opacity ~0) at its final place and size,
+  // and drawn there ahead of the turn. At the turn the two overlays swap roles
+  // by opacity only: nothing is moved, laid out or drawn again, so the new page
+  // shows at once. The old overlay is emptied afterwards, out of sight.
+  // Image and pop-up pages only (text-only / pair pages render as before).
+  // A picture built in the back layer gets an 'obj-shown' event (bubbling, on
+  // its .obj-host) when it becomes the shown page; code that scans for shown
+  // pictures should skip `.obj-overlay.is-back`.
+  let backOverlay = null;
+  let buffer = null;          // { i, page, key, host, obj } built in backOverlay
+  let bufferTimer = 0;
 
   // --- live 3D scene books (window.BOOK_SCENE, e.g. books/city) ------------
   // A book can supply ONE persistent scene instead of a picture per page:
@@ -189,6 +202,15 @@
     root.appendChild(overlayEl);
     objLeftSlot = overlayEl.querySelector('.obj-slot.left');
     objRightSlot = overlayEl.querySelector('.obj-slot.right');
+    // two-layer swap (heavy books opt in): a second, identical overlay stacked
+    // on the first, where the next page is built and drawn at its final place
+    if (window.BOOK_SWAP === 'layers' && !SCENE) {
+      backOverlay = overlayEl.cloneNode(true);
+      backOverlay.classList.add('is-back');
+      backOverlay.setAttribute('aria-hidden', 'true');
+      root.insertBefore(backOverlay, overlayEl);
+      document.body.classList.add('book-swap-layers');
+    }
 
     spreadEl = bookEl.querySelector('.spread');
     leftPanelEl = bookEl.querySelector('.page-panel.left');
@@ -236,6 +258,9 @@
   // TEXT lives on the (tilted) page; the pseudo-3D OBJECT lives in the flat
   // overlay slot over that page's centre, so it stands standalone.
   function renderSpread(i, { animate } = {}) {
+    // the next page is ready in the back layer: swap the layers, nothing else
+    if (swapToBuffer(i)) return;
+    if (backOverlay) dropBuffer();   // built for another page: rebuilt after this one
     // after this page's slots are laid out, re-centre (a caption changes the height)
     requestAnimationFrame(() => requestAnimationFrame(centreStage));
     activeObjects.length = 0;
@@ -676,7 +701,7 @@
     // a caption a book moves itself (data-own-place, e.g. daynight's finale
     // caption under the book) doesn't count: it must not shift the book
     const rects = [bookEl, bookEl.querySelector('.cover'),
-      ...stage.querySelectorAll('.obj-slot.is-caption:not([data-own-place]) .text-block')]
+      ...stage.querySelectorAll('.obj-overlay:not(.is-back) .obj-slot.is-caption:not([data-own-place]) .text-block')]
       .filter(Boolean).map(el => el.getBoundingClientRect()).filter(r => r.height > 0);
     if (!rects.length) return;
     const top = Math.min(...rects.map(r => r.top));
@@ -698,6 +723,8 @@
   window.addEventListener('resize', () => {
     if (innerWidth === fitW && innerHeight === fitH) return;
     fitW = innerWidth; fitH = innerHeight;
+    // the page waiting in the back layer was fitted to the old size
+    if (backOverlay && buffer) { dropBuffer(); scheduleBuffer(index + 1); }
     clearTimeout(refitTimer);
     refitTimer = setTimeout(() => {
       centreStage();
@@ -838,7 +865,112 @@
     catch (e) { return ''; }
   }
 
+  // ---- two-layer swap: build / swap / drop (see backOverlay above) ----
+  function dropBuffer() {
+    clearTimeout(bufferTimer); bufferTimer = 0;
+    buffer = null;
+    if (!backOverlay) return;
+    backOverlay.querySelectorAll('.obj-slot').forEach(s => {
+      s.innerHTML = '';
+      s.classList.remove('is-image', 'is-text', 'is-spread', 'is-caption', 'is-scene', 'is-pair');
+      s.style.removeProperty('--pw');
+      clearImageSlot(s);
+    });
+    backOverlay.classList.remove('img-left', 'img-right', 'dissolve', 'pop', 'pop-run');
+  }
+  // Render page i into the back layer, with the same steps renderSpread uses
+  // for image and pop-up pages; the layout globals are pointed at the back
+  // layer for the duration and restored after.
+  function buildBuffer(i) {
+    dropBuffer();
+    if (!backOverlay || leaving) return;
+    const page = PAGES[i];
+    if (!page || page.textOnly || page.layout === 'pair' || typeof page.build !== 'function') return;
+    const keep = { overlayEl, objLeftSlot, objRightSlot, fitted };
+    overlayEl = backOverlay;
+    objLeftSlot = backOverlay.querySelector('.obj-slot.left');
+    objRightSlot = backOverlay.querySelector('.obj-slot.right');
+    try {
+      const host = document.createElement('div');
+      host.className = 'obj-host is-tappable';
+      const obj = mountObject(host, page.build());
+      host.__obj = obj;
+      if (isPopup(page)) {
+        objLeftSlot.appendChild(host);
+        objRightSlot.appendChild(buildTextPanel(page));
+        objLeftSlot.classList.add('is-image', 'is-spread');
+        objRightSlot.classList.add('is-text', 'is-caption');
+        overlayEl.classList.add('img-left', 'img-right');
+        fitSpreadSlot(objLeftSlot, objRightSlot, aspectOf(host), page);
+      } else {
+        const imgLeft = imageOnLeft(i);
+        const imgSlot = imgLeft ? objLeftSlot : objRightSlot, txtSlot = imgLeft ? objRightSlot : objLeftSlot;
+        imgSlot.appendChild(host);
+        txtSlot.appendChild(buildTextPanel(page));
+        imgSlot.classList.add('is-image');
+        txtSlot.classList.add('is-text');
+        overlayEl.classList.add('img-left', 'img-right');
+        fitImageSlot(imgSlot, imgLeft ? leftPanelEl : rightPanelEl, aspectOf(host), page);
+      }
+      // its <style>s off while it waits (buildAnim's name-only rules would
+      // also hit the shown picture's parts), back on at the swap
+      host.querySelectorAll('style').forEach(s => {
+        if (s.hasAttribute('media')) return;
+        s.setAttribute('media', 'not all');
+        s.setAttribute('data-parked', '');
+      });
+      buffer = { i, page, key: prerenderKey(), host, obj,
+        fitted, slots: [objLeftSlot, objRightSlot] };
+    } catch (e) { buffer = null; }
+    ({ overlayEl, objLeftSlot, objRightSlot, fitted } = keep);
+  }
+  function swapToBuffer(i) {
+    const b = buffer;
+    if (!b || b.i !== i || b.page !== PAGES[i] || b.key !== prerenderKey() || !backOverlay) return false;
+    clearTimeout(bufferTimer); bufferTimer = 0;
+    buffer = null;
+    const old = overlayEl;
+    // the swap: opacity only (both layers stay where they are)
+    backOverlay.classList.remove('is-back');
+    backOverlay.removeAttribute('aria-hidden');
+    old.classList.add('is-back');
+    old.setAttribute('aria-hidden', 'true');
+    old.classList.remove('dissolve', 'pop', 'pop-run');
+    overlayEl = backOverlay; backOverlay = old;
+    objLeftSlot = overlayEl.querySelector('.obj-slot.left');
+    objRightSlot = overlayEl.querySelector('.obj-slot.right');
+    fitted = b.fitted;
+    activeObjects.length = 0;
+    activeObjects.push(b.obj);
+    lastFromPre = true;   // popIn: no grow-in, it is already drawn
+    b.host.querySelectorAll('style[data-parked]').forEach(s => {
+      s.removeAttribute('media');
+      s.removeAttribute('data-parked');
+    });
+    b.host.dispatchEvent(new CustomEvent('obj-shown', { bubbles: true }));
+    // the old page goes once the flip is over (out of sight), then the page
+    // after this one is built into the freed layer
+    bufferTimer = setTimeout(() => { bufferTimer = 0; dropBuffer(); scheduleBuffer(i + 1); }, Math.max(FLIP_MS + 200, 700));
+    return true;
+  }
+  function scheduleBuffer(i) {
+    if (!backOverlay || window.BOOK_PRERENDER === false) return;
+    if (typeof window.BOOK_NEXT_INDEX === 'function') {
+      try { i = window.BOOK_NEXT_INDEX(i - 1); } catch (e) { return; }
+      if (typeof i !== 'number' || i < 0) return;
+    }
+    if (i >= PAGES.length) return;
+    clearTimeout(bufferTimer);
+    bufferTimer = setTimeout(() => {
+      bufferTimer = 0;
+      const run = () => buildBuffer(i);
+      if (window.requestIdleCallback) requestIdleCallback(run, { timeout: 1500 }); else run();
+    }, FLIP_MS * 0.5 + 400);
+  }
+
   function schedulePrerender(i, slot) {
+    // two-layer books build the next page in the back layer instead
+    if (backOverlay) { dropPrerender(); scheduleBuffer(i); return; }
     dropPrerender();
     if (window.BOOK_PRERENDER === false) return;
     if (typeof window.BOOK_NEXT_INDEX === 'function') {
@@ -966,6 +1098,18 @@
   // decide whether to interrupt a running flip.
   function runFlipTo(target, dir) {
     if (SCENE) { sceneTurnTo(target); return; }
+    // two-layer books: no leaf flip at all. The new page (ready in the back
+    // layer) fades in over the old one, which fades out (book.css transition
+    // on the two overlays). Not ready yet: it is built and shown at once.
+    if (backOverlay) {
+      clearFlipTimers();
+      index = target;
+      updateStatus();
+      renderSpread(index, { animate: false });
+      if (!lastFromPre) popIn();
+      busy = false;
+      return;
+    }
     clearFlipTimers();
     busy = true;
 
