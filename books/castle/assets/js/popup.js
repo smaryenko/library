@@ -554,7 +554,12 @@ function makeCastle(renderer) {
       const B = built[k];
       const shown = turn ? (B === turn.P || B === turn.N) : +k === cur;
       B.root.visible = shown;
-      B.page.visible = turn ? B === turn.P : shown;    // (the later back page is in the leaf)
+      // (the later back page is in the leaf). Near upright the leaf's back
+      // page lies only 0.015 in front of the earlier one: the two fought in
+      // the depth buffer (the page background blinked at the end of a
+      // forward turn / start of a backward one). The leaf covers it there,
+      // so the earlier back page is hidden for those frames.
+      B.page.visible = turn ? B === turn.P && lift < Math.PI / 2 - 0.08 : shown;
       B.page.rotation.x = -th;
     }
     if (turn) {

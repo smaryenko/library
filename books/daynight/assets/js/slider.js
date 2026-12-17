@@ -276,7 +276,7 @@
     host.classList.add('dn-host');
     if (fresh) host.classList.add('dn-settling');
     document.body.classList.add('dn-slider-on');
-    setLive(true);
+    setLive(false);
 
     const nightText = text('dn-text dn-text-night', page.night);
     const dayText = text('dn-text dn-text-day', page.day);
@@ -308,8 +308,11 @@
 
     const gNight = ground && ground.querySelector('.dn-g-night');
     const gDay = ground && ground.querySelector('.dn-g-day');
-    const fxN = layers.filter(L => L.el.dataset.part === 'dn-n-fx').map(L => L.el);
-    const fxD = layers.filter(L => L.el.dataset.part === 'dn-d-fx').map(L => L.el);
+    // the extras (fireflies, butterflies, ...) are a group inside each
+    // half's cast layer (not a layer of their own: 8 scene layers + 2 meadow
+    // halves = 10 GPU layers max per page)
+    const fxN = layers.filter(L => L.el.dataset.part === 'dn-n-cast').map(L => L.el.querySelector('.dn-fxg')).filter(Boolean);
+    const fxD = layers.filter(L => L.el.dataset.part === 'dn-d-cast').map(L => L.el.querySelector('.dn-fxg')).filter(Boolean);
     let s = shared, raf = 0, tween = 0, dragging = false;
     function measure() {
       if (!host.isConnected) return;
@@ -341,6 +344,12 @@
       if (ground) {
         reveal(gNight, 'n', s, geo.gw); reveal(gDay, 'd', s, geo.gw);
       }
+      // all night / all day: the unseen half is hidden outright, so the
+      // browser keeps no pictures for it (half the page's layers gone)
+      const hideN = end === 0, hideD = end === 1;
+      layers.forEach(L => { L.el.style.visibility = (L.side === 'n' ? hideN : hideD) ? 'hidden' : ''; });
+      if (gNight) gNight.style.visibility = hideN ? 'hidden' : '';
+      if (gDay) gDay.style.visibility = hideD ? 'hidden' : '';
       layers.forEach(L => {
         let f = s;
         if (end != null) f = end;
@@ -362,8 +371,8 @@
       // on the host restyled every node of every layer each frame)
       const nfx = clamp01((s - FX_FROM) / (1 - FX_FROM)).toFixed(3);
       const dfx = clamp01((1 - s - FX_FROM) / (1 - FX_FROM)).toFixed(3);
-      fxN.forEach(el => { el.style.opacity = nfx; });
-      fxD.forEach(el => { el.style.opacity = dfx; });
+      fxN.forEach(el => { if (el.getAttribute('opacity') !== nfx) el.setAttribute('opacity', nfx); });
+      fxD.forEach(el => { if (el.getAttribute('opacity') !== dfx) el.setAttribute('opacity', dfx); });
       const night = s >= TEXT_AT, day = s <= 1 - TEXT_AT;
       nightText.classList.toggle('is-on', night);
       dayText.classList.toggle('is-on', day);
@@ -380,7 +389,11 @@
     // the halves stay on their own GPU layers while the page is shown (see
     // setLive): switching that on at each drag start made a frame where the
     // new layers weren't painted yet, so the grass / meadow blinked
-    const live = () => {};
+    // Extra GPU copies (will-change, body.dn-live) only while the divider
+    // moves: on at finger-down (the 8 px tap threshold gives the browser a
+    // frame or two to prepare them), off after the snap. At rest nothing
+    // moves, so the halves stay plain inside their tilt layers.
+    const live = on => setLive(on);
     function animateTo(target) {
       cancelAnimationFrame(tween);
       live(true);

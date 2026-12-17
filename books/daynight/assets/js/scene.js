@@ -1348,10 +1348,8 @@
       ${twin('hill', m => skyCard(u, m, m === 'day' ? dSky : nSky, L) + hillStrip(u, m, kind))}
       ${twin('tree', m => oakBack(u, m, L) + oakFront(u, m, L, cfg.garland) +
         (m === 'night' && owlOnBranch ? owl(u, Object.assign({ x: 600, y: 630, k: 0.85 }, owlCfg), 'moon') : ''))}
-      <g data-part="dn-d-cast">${props(u, 'day', kind)}${castSVG(u, S.day, 'day')}${bunny(u, bunnyAt(S.bunny))}</g>
-      <g data-part="dn-n-cast">${props(u, 'night', kind)}${castSVG(u, nightCast, 'night')}</g>
-      <g data-part="dn-d-fx">${dayFx(u, kind)}</g>
-      <g data-part="dn-n-fx">${nightFx(u, kind)}</g>
+      <g data-part="dn-d-cast">${props(u, 'day', kind)}${castSVG(u, S.day, 'day')}${bunny(u, bunnyAt(S.bunny))}<g class="dn-fxg" opacity="0">${dayFx(u, kind)}</g></g>
+      <g data-part="dn-n-cast">${props(u, 'night', kind)}${castSVG(u, nightCast, 'night')}<g class="dn-fxg" opacity="0">${nightFx(u, kind)}</g></g>
       ${twin('front', m => grassStrip(m, L))}
     </svg>`;
   }

@@ -22,7 +22,6 @@
 body.dn-live .dn-host .layer[data-part^="dn-n-"] > svg, body.dn-live .dn-host .layer[data-part^="dn-d-"] > svg,
 body.dn-live .spread > .dn-ground .dn-g-night, body.dn-live .spread > .dn-ground .dn-g-day,
 body.dn-live .spread > .dn-ground .dn-g > svg, body.dn-live .spread > .dn-ground .dn-g > img, body.dn-live .spread > .dn-ground .dn-g > .dn-gi { will-change: transform; }
-.obj-host .layer[data-part="dn-n-fx"], .obj-host .layer[data-part="dn-d-fx"] { opacity: 0; }
 /* the plain stand-in for the meadow on a turning leaf (phones, slider.js) */
 .dn-leaf-flat { position: absolute; top: 0; bottom: 0; }
 
