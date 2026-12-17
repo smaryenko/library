@@ -10,7 +10,7 @@ the last page asks "where next?".
 books/motorcycles/
   index.html            entry page
   pages.js              the roster: title, body, image, animation kind, facing
-  img/*.jpg             1200×800 photos (drawn into the 1500×1000 viewBox)
+  img/*.webp            1000×667 photos (drawn into the 1500×1000 viewBox)
   assets/js/cuts.js     hand-traced cut polygons, one per photo (viewBox units)
   assets/js/backdrop.js the scene behind the book (mountMotorcycles)
   cover.jpg             shelf card: the cover photo, no text
@@ -21,7 +21,7 @@ Shared with the other photo books: `assets/js/photocut.js` and
 `assets/js/photo-vehicles.js` (`VEH.page`, kinds drive, siren, dig, …).
 ## Notes
 - Photos: the owner's reference set (`.kiro/reference/motorcycles/`), cropped
-  to 3:2 and scaled to 1200×800, JPEG q74 progressive. `adventure` is cropped
+  to 3:2 and scaled to 1000×667 WebP. `adventure` is cropped
   to remove a corner watermark.
 - Cuts are hand-traced on gridded views of each photo (no GrabCut). Thin
   parts (spokes, cables, mirrors' stalks) partly stay on the photo.

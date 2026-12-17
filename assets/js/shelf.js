@@ -453,7 +453,7 @@
   function wireOffline() {
     if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
     const sw = navigator.serviceWorker;
-    let saveBtn = null, saving = false, finished = false, allSaved = false;
+    let saveBtn = null, saving = false, finished = false, allSaved = false, saveRun = null;
     const STATUS_KEY = 'library-offline-status';
     const mb = b => b < 1048576 ? Math.max(1, Math.round(b / 1024)) + ' KB'
       : (b / 1048576).toFixed(b < 10485760 ? 1 : 0) + ' MB';
@@ -468,7 +468,8 @@
       // between the ‹ › buttons
       controls.insertBefore(saveBtn, controls.lastChild);
       saveBtn.addEventListener('click', () => {
-        if (saving || allSaved) return;
+        // one run at a time: a Retry after a stall waits for the old run to end
+        if (saving || allSaved || saveRun) return;
         saving = true; finished = false;
         saving_(0);
         // a deliberate tap: ask the browser to keep the files even when the
@@ -481,32 +482,43 @@
         // no background book prerender while saving: it competes for the
         // same storage and network
         window.dispatchEvent(new Event('library-saving'));
-        // a stalled save (no file done for 30 s) shows Retry instead of
+        const tell = type => sw.ready.then(reg => reg.active && reg.active.postMessage({ type }), () => {});
+        tell('saving');   // sw.js: don't store a half-done status meanwhile
+        // a stalled save (no progress for 90 s) shows Retry instead of
         // sitting on the same percentage for good
         let lastDone = Date.now();
         const onProg = () => { lastDone = Date.now(); };
         window.addEventListener('library-save-progress', onProg);
         const watch = setInterval(() => {
           if (!saving) { clearInterval(watch); return; }
-          if (Date.now() - lastDone > 30000) {
+          if (Date.now() - lastDone > 90000) {
             clearInterval(watch);
             saving = false;
             label('Retry saving', false, 'Saving stalled. Try again', null, 'retry');
           }
         }, 5000);
-        const end = () => {
+        const end = failed => {
+          saveRun = null;
           clearInterval(watch);
           window.removeEventListener('library-save-progress', onProg);
           window.dispatchEvent(new Event('library-saved'));
-          refreshLocal();
+          tell('saved');
+          // after a failure the Retry label stays; the dots still update
+          if (!failed) refreshLocal(); else localStatus().then(s => {
+            if (!s) return;
+            try { localStorage.setItem(STATUS_KEY, JSON.stringify(s)); } catch (err) {}
+            if (s.books) document.querySelectorAll('.story-card[data-book]').forEach(card => {
+              if (card.dataset.book in s.books) card.classList.toggle('is-offline-ready', !!s.books[card.dataset.book]);
+            });
+          }, () => {});
         };
-        saveAll().then(end, err => {
+        saveRun = saveAll().then(() => end(false), err => {
           // failed before or during the downloads (no manifest, storage
           // error): say so at once rather than staying on "Saving 0%"
           console.warn('[offline] save failed', err);
           saving = false;
           label('Retry saving', false, 'Saving failed. Try again', null, 'retry');
-          end();
+          end(true);
         });
       });
       return saveBtn;
@@ -602,7 +614,7 @@
       if (!m) { try { const r = await fetch(murl, { cache: 'no-cache' }); if (r.ok) m = await r.json(); } catch (err) {} }
       if (!m) return null;
       const all = [...new Set((m.shell || []).concat(...Object.values(m.books || {})))];
-      // cached AND same content as the manifest (x-hash, see sw.js fresh())
+      // cached AND same content as the manifest (x-hash, see sw.js checkAll())
       const ok = {};
       const res = await checkAll(cache, scope, all, m);
       all.forEach((p, i) => { ok[p] = res[i]; });
@@ -711,6 +723,7 @@
           try {
             // no-cache: a changed file must not come from the HTTP cache
             const r = await fetch(url, { cache: 'no-cache', headers: { 'x-offline-save': '1' } });
+            window.dispatchEvent(new Event('library-save-progress'));   // alive, even mid-retry
             if (!r.ok) {
               why = 'HTTP ' + r.status;
               // 503 / 429 / 5xx: GitHub Pages refusing a burst, try again later;
@@ -810,7 +823,8 @@
     set();
     window.addEventListener('resize', set);
     if (window.visualViewport) window.visualViewport.addEventListener('resize', set);
-    window.addEventListener('load', () => { set(); setTimeout(set, 300); setTimeout(set, 1000); });
+    const later = () => { set(); setTimeout(set, 300); setTimeout(set, 1000); };
+    if (document.readyState === 'complete') later(); else window.addEventListener('load', later);
     window.addEventListener('pageshow', set);
     // a reload must not come back scrolled down
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';

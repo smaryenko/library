@@ -18,10 +18,10 @@ books/machines/
   cuts: excavator, bulldozer, mining dump truck, concrete mixer, mobile crane,
   tractor, combine harvester.
 - New: hydraulic hammer, front loader, forklift, road roller, timber harvester, from the owner's reference
-  set (`.kiro/reference/cars/`), centre-cropped to 3:2, 1200x800. Their cuts
+  set (`.kiro/reference/cars/`), centre-cropped to 3:2, 1000x667 WebP. Their cuts
   are GrabCut from a hand seed outline (road roller and timber harvester
   hand-traced over the photo and checked on an overlay); thin parts
   (the hammer's hose, the forklift mast chains) may be rough.
-- No cover.jpg / og.png yet: the shelf uses `img/excavator.jpg`.
+- No cover.jpg / og.png yet: the shelf uses `img/excavator.webp`.
 - Licensing: the owner's reference photos, see the vehicle-photos exception
   in `skills/asset-licensing.md`.

@@ -8,7 +8,7 @@ what the part is about, and the last page asks "where next?".
 books/ships/
   index.html            entry page
   pages.js              the roster: title, body, image, animation kind, facing
-  img/*.jpg             1200×800 photos (drawn into the 1500×1000 viewBox)
+  img/*.webp            1000×667 photos (drawn into the 1500×1000 viewBox)
   assets/js/cuts.js     GENERATED cut polygons, one per photo (viewBox units)
   assets/js/backdrop.js the scene behind the book (mountShips)
   cover.jpg             shelf card: the cover photo, no text
@@ -21,10 +21,10 @@ animation kinds: drive, siren, dig, fly, hover, launch, sail, speed, still).
 ## Notes
 - Photos: the owner's reference set (`.kiro/reference/ships/`, updates in
   `.kiro/reference/updates/`), cropped to 3:2 around the vehicle and scaled to
-  1200×800; a few too tall or too wide to crop are shown whole with a
-  blurred copy of the photo filling the edges. JPEG q74, progressive.
+  1000×667 (WebP); a few too tall or too wide to crop are shown whole with a
+  blurred copy of the photo filling the edges.
 - Cut outlines (`assets/js/cuts.js`) are pixel-traced: a rough or hand-drawn
-  outline seeds OpenCV GrabCut on the full 1200×800 photo, and the mask edge
+  outline seeds OpenCV GrabCut on the full photo, and the mask edge
   is traced to ≤ 220 points. Hand fixes where GrabCut went wrong: new hand
   seeds (some planes and helicopters), background patches it must not take
   (trees, sky, earth), and ground shadows cut off under some cars. Thin parts

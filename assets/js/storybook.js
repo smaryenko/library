@@ -745,19 +745,18 @@
   let shown = null;     // { page, host, obj, r } the picture on screen now
   let leftBehind = null; // the picture renderSpread is replacing (until parked)
   let prevPre = null;   // { page, host, obj, key } the parked page just left
+  // (all of this only for a book that opted in: no forced layout per turn otherwise)
   function noteShown(page, host, obj) {
-    shown = { page, host, obj };
+    shown = window.BOOK_KEEP_PREV === true ? { page, host, obj } : null;
   }
   // called at the top of renderSpread, before the slots are emptied
   function measureLeaving() {
+    if (window.BOOK_KEEP_PREV !== true) { shown = null; return null; }
     if (shown && shown.host.isConnected) shown.r = shown.host.getBoundingClientRect();
     const s = shown; shown = null;
     return s;
   }
   function parkLeaving(s, page) {
-    // a book whose live picture keeps per-visit state it can't hand back
-    // (hiding: the scratched fur + the caption it writes) opts out with
-    // `window.BOOK_KEEP_PREV = false`
     // OFF by default since text blinked after turns on Android in every book
     // (suspected: the parked host moving mid pop-in); a book opts in with
     // `window.BOOK_KEEP_PREV = true`

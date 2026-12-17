@@ -48,7 +48,7 @@ Parts found: high: gear (theatre), tooth (dollhouse), key (jack); low: tooth
   generators; only `shrink` (tap) is used now, the rest are unused.
 - `assets/js/backdrop.js`: `window.mountToyshop` (`.winter-bg`).
 - `pages.js`: `BOOK_PAGES` with `id`, `next`, `choice`, `task`, `ending`;
-  `title` / `body` getters on flag-dependent pages; `BOOK_PRERENDER = false`,
+  `title` / `body` getters on flag-dependent pages; `BOOK_NEXT_INDEX` (`MINIGAME.nextOf`) and `BOOK_PRERENDER_KEY` (`MINIGAME.flags`) so the prerender follows the branch,
   `BOOK_RUN_LENGTH = 15`, `BOOK_ENDINGS_TOTAL = 16`.
 - `cover.svg`, `favicon.svg` (music box), `og.svg`: hand-written static SVG.
 

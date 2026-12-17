@@ -46,6 +46,8 @@ const NAV_WAIT_MS = 1200;   // fresh starts: longest wait for the network when a
 // Network only on a fresh start (see serve()): refreshNext is set by a pull to
 // refresh, netCheck lets the next precache run fetch the manifest once.
 let refreshNext = false, netCheck = false;
+// a fill() is downloading / the shelf's Save all is (shelf posts saving / saved)
+let running = 0, shelfSaving = false;
 // The last status, stored next to the files (SUMMARY) with a stamp of the
 // manifest it was computed for, so a page load doesn't re-check every file.
 // It is dropped whenever this worker stores a manifest file; the shelf's
@@ -90,6 +92,12 @@ self.addEventListener('message', e => {
   const src = e.source;
   if (d.type === 'cache') e.waitUntil(precache(d.book ? [d.book] : []).then(broadcastStatus, () => {}));
   else if (d.type === 'cache-all') e.waitUntil(precache('all', progress).then(broadcastStatus, () => {}));
+  else if (d.type === 'saving') { shelfSaving = true; e.waitUntil(dropSummary()); }
+  else if (d.type === 'saved') {
+    // the shelf stored a new manifest and files itself: forget what was known
+    shelfSaving = false; hashes = null;
+    e.waitUntil(dropSummary().then(broadcastStatus, () => {}));
+  }
   else if (d.type === 'refresh') {
     // pull to refresh: the reload that follows asks the network
     refreshNext = true;
@@ -154,6 +162,9 @@ async function status(m) {
   const known = await storedSummary(m);
   if (known) return known;
   const s = await computeStatus(m);
+  // mid-download (here or the shelf's Save all) the answer is only a snapshot:
+  // send it, but don't keep it as the summary
+  if (running || shelfSaving) return s;
   try {
     await (await caches.open(CACHE)).put(SUMMARY, new Response(JSON.stringify({ stamp: stampOf(m), status: s }),
       { headers: { 'content-type': 'application/json' } }));
@@ -185,7 +196,11 @@ async function manifest(force) {
   netCheck = false;
   if (!want) {
     const old = await caches.match(MANIFEST);
-    if (old) return old.json();
+    if (old) {
+      const m = await old.json();
+      hashes = (m && m.hashes) || {};   // the shelf may have stored a newer one
+      return m;
+    }
   }
   if (online()) try {
     const r = await net(MANIFEST, { cache: 'no-cache' });
@@ -216,8 +231,14 @@ function precache(books, onProgress) {
       return;
     }
     await dropSummary();
-    const list = [...new Set((m.shell || []).concat(...ids.map(id => (m.books || {})[id] || [])))];
-    await fill(list, onProgress, m);
+    running++;
+    try {
+      const list = [...new Set((m.shell || []).concat(...ids.map(id => (m.books || {})[id] || [])))];
+      await fill(list, onProgress, m);
+    } finally { running--; }
+    // a status asked for mid-run was not stored (see status()); drop any
+    // leftover so the next one is computed from the finished cache
+    await dropSummary();
   });
   return busy;
 }
@@ -343,8 +364,12 @@ async function serve(req, url, e) {
     // exact key first (fast); the whole-cache ignoreSearch scan only on a miss
     const old = await cache.match(req) || await cache.match(req, { ignoreSearch: true });
     if (old) {
+      // a background prerender (the shelf's front card) is never a fresh
+      // start and must not use up a pending pull-to-refresh
+      if (req.headers.get('sec-purpose')) return old;
       const wins = await self.clients.matchAll({ type: 'window' });
-      const fresh = refreshNext || wins.length === 0;
+      // a browser hard reload counts as fresh too
+      const fresh = refreshNext || wins.length === 0 || req.cache === 'reload' || req.cache === 'no-cache';
       refreshNext = false;
       if (!fresh || self.navigator.onLine === false) return old;
     }
@@ -355,7 +380,8 @@ async function serve(req, url, e) {
     const live = net(req).then(store);
     if (!old) return live;
     const first = await Promise.race([
-      live.catch(() => null),
+      // an error page (503 from a busy server) never beats the stored copy
+      live.then(r => (r && r.ok ? r : null), () => null),
       new Promise(res => setTimeout(res, NAV_WAIT_MS, null))
     ]);
     if (first) return first;

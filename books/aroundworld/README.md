@@ -26,7 +26,7 @@ Rio de Janeiro, Machu Picchu, New York.
   the people on the sheet, makes night-glow masks for buildings, lamps and
   vehicles, and cuts the grounds with a small water / path / land map:
   `assets/art/<place>.js`, `nature.js`, `people.js`, `ground-<name>.js`
-  (WebP data URIs, loaded per place, the neighbours preloaded).
+  (WebP data URIs, q72 / alpha 80, loaded per place, the neighbours preloaded).
 - `assets/js/places.js`: the places (caption, ground, plants, night touch).
 - `assets/js/world.js`: the three.js world (hosted by `assets/js/webgl-stage.js`).
   Built on the approved preview (`books/preview/assets/js/paris.js`).

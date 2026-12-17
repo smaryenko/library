@@ -14,7 +14,7 @@ legs & skin, no divider (boy) · 4 Skeleton (girl) · 5 Heart & blood (boy) ·
 ## Files
 
 - `pages.js`: text, tags (anchors in the 1024 px reference coordinates; side
-  `out` / `in` / `any`), the figures and animation per page. `BOOK_PRERENDER = false`.
+  `out` / `in` / `any`), the figures and animation per page. Prerendered (the next layer is warmed hidden).
 - `assets/js/page.js`: mounts the layer when a page's placeholder
   (`<svg data-body="i">`) is shown, hides the CSS book (`body.bd-up`), lays out
   the kids, caption, tags, leader lines and facts; passes swipes / side taps
@@ -25,7 +25,7 @@ legs & skin, no divider (boy) · 4 Skeleton (girl) · 5 Heart & blood (boy) ·
   food trip, nerve spark, flexing muscles, joint glow, blink / sound / light).
   They run only while the inside shows; reduced motion = static glow.
 - `assets/js/art.js`: written by `tools/body-cut.py` (sizes, crops, organ sprites).
-- `assets/css/body.css`, `img/*.webp`, `cover.jpg`, `og.png`, `apple-touch-icon.png`, `favicon.svg`.
+- `assets/css/body.css`, `img/*.webp` (max 1400 px tall), `assets/js/backdrop.js` (`mountBody`), `cover.jpg`, `og.png`, `apple-touch-icon.png`, `favicon.svg`.
 
 ## Art
 

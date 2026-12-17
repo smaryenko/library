@@ -303,7 +303,7 @@ indicator, not a blank page while the scripts download:
 ## 4b. Next-page prerender (shared, on by default)
 
 On for every book; a book opts out with `window.BOOK_PRERENDER = false` in
-`pages.js` (space does, see below). `storybook.js` builds the next page's picture in a hidden, slot-sized box once
+`pages.js` (space, hiding, detective and the WebGL books do, see below). `storybook.js` builds the next page's picture in a hidden, slot-sized box once
 a spread settles, and moves that host into the slot on the turn. Builders need
 nothing special, but:
 
@@ -324,10 +324,12 @@ nothing special, but:
   prerender (-1: none yet), `window.BOOK_PRERENDER_KEY = () => string` names
   the state the pictures depend on; a parked copy built under another key is
   dropped (toyshop, via `MINIGAME.nextOf` / `MINIGAME.flags`).
-- Live-layer books (body, rocketcat; hiding and detective tried it and showed empty pages on Android, so they keep BOOK_PRERENDER = false): the placeholder's
-  observer builds the layer for the parked NEXT placeholder (in
-  `.obj-prerender`, not `[data-parked-prev]`) hidden, as `mount(ph, true)`,
-  and reveals it when the placeholder reaches the slot.
+- Live-layer books (body, rocketcat): the placeholder's observer warms the
+  layer for the parked NEXT placeholder (in `.obj-prerender`, not
+  `[data-parked-prev]`) hidden, as `mount(ph, warm)`, and `show()` reveals it
+  when the placeholder reaches the slot. hiding and detective tried it (empty
+  pictures on Android) and keep `BOOK_PRERENDER = false`.
+- Page turn: `FLIP_MS` is 650 ms, 480 ms on touch screens (CSS `--flip`).
 
 ## 4b-2. Pop-up layout and live 3D scene books (shared, optional)
 

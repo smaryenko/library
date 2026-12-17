@@ -153,7 +153,18 @@ each card shows whether that book is saved (green) or not yet (red). The
 manifest carries a content hash per file, so after a deploy any new or
 changed file turns its book red again and the button fetches just those
 (files removed from the manifest are dropped from the cache). Music, og
-images and cover sources are not cached (offline the music is off). The file lists come from
+images and cover sources are not cached (offline the music is off).
+While moving between pages, pages come from the cache with no network; the
+network is asked (network first, `NAV_WAIT_MS` 1200) only on a fresh start
+(no window of the site open) or a pull to refresh (the page posts
+`{type:'refresh'}` first), and the manifest is fetched only then or on Save
+all. A cached summary (`offline-summary.json`) and one `cache.keys()` pass
+give the saved status. The button shows "Checking N%" then "Saving N%",
+downloads 12 at a time, retries 429/5xx with backoff (4 tries), and offers
+Retry on failure or a 30 s stall. The shelf prerenders the front card's book
+with Speculation Rules (paused while saving); the book's Library button
+uses `history.back()` when it came from the library. On touch screens the
+shelf drops the glow blur and button backdrop filters. The file lists come from
 `node tools/build-offline.js`: re-run it when files are added, removed or
 renamed. Service workers need `http(s)://` or `localhost`, not `file://`.
 
@@ -200,7 +211,9 @@ The shared engine is content-agnostic; each book supplies its own content.
   built and mounted in a hidden, slot-sized box (its `<style>`s parked with
   `media="not all"`), then moved into the slot on the turn instead of being
   rebuilt. On for every book; opt out with `window.BOOK_PRERENDER = false` in
-  `pages.js` (space does, for its live canvas spheres).
+  `pages.js` (space, hiding, detective, the WebGL books). Branching books
+  steer it with `BOOK_NEXT_INDEX` / `BOOK_PRERENDER_KEY`; `BOOK_KEEP_PREV = true`
+  (opt-in) also parks the page just left. The flip is 650 ms, 480 ms on touch.
 - **Pseudo-3D** — `assets/js/pseudo3d-object.js` `mountObject(host, svgString,
   opts)` splits a `data-part` SVG into one layer per part, gives each a Z depth
   from the shared `OBJ_DEPTH` map, and parallaxes the stack on tilt. Its
@@ -224,7 +237,8 @@ The shared engine is content-agnostic; each book supplies its own content.
   one three.js canvas over the stage while a page's placeholder is shown,
   keeps consecutive pages of one world continuous (the turn is a camera
   move, no leaf flip) and turns forward / back inputs into story steps.
-  Quality tier and adaptive resolution are built in.
+  Quality tier and adaptive resolution are built in; phones (coarse pointer,
+  small screen) start at pixel ratio 1.5, no antialias, `PCFShadowMap`.
 - **Minigames and branching** — `assets/js/minigame.js` (`window.MINIGAME`)
   adds puzzles that lock the next page until solved, choices that branch the
   story, endings with an "endings found" count, and progress saved in

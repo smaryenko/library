@@ -162,6 +162,12 @@
     if (!('serviceWorker' in navigator) || window.location.protocol === 'file:') return;
     var m = window.location.pathname.match(/books\/([^/]+)\//);
     var id = m ? m[1] : (entry && entry.id);
+    // prepared in the background by the library (Speculation Rules): no
+    // downloads for a book nobody opened; start once it is really shown
+    if (document.prerendering) {
+      document.addEventListener('prerenderingchange', function () { wireOffline(entry); }, { once: true });
+      return;
+    }
     function go() {
       navigator.serviceWorker.register(fromShelfRoot('sw.js'), { scope: fromShelfRoot('./') })
         .catch(function () {});

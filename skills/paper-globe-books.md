@@ -19,7 +19,8 @@ place. Reference: `books/aroundworld/` ("Around the World").
   backgrounds; `facingLeft` lists sprites to mirror so people face the
   landmark.
 - Output: `assets/art/<place>.js` (`window.GLOBE_ART`) and
-  `assets/art/ground-<name>.js` (`window.GLOBE_GROUND`). Large (about 6 MB
+  `assets/art/ground-<name>.js` (`window.GLOBE_GROUND`), WebP q72 / alpha 80
+  (the script's defaults). Large (about 6 MB
   in all): loaded with a loading screen, scripts `defer`.
 
 ## Story and navigation
