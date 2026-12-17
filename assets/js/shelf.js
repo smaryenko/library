@@ -699,16 +699,25 @@
       // and mobile Safari drops requests under that load ("Retry saving").
       // The x-offline-save header tells sw.js to pass the request straight
       // through instead of caching it a second time.
-      const SAVE_POOL = 50;   // was 6; raised on request (watch for dropped requests on iPads)
+      // downloads at once: 50 made GitHub Pages answer 503 (too many at once)
+      const SAVE_POOL = 12;
       const failed = [];               // debug: { file, why, size } for the console
       const rel = url => url.slice(scope.length);
       const one = async url => {
         let why = '';
-        for (let attempt = 0; attempt < 2; attempt++) {
+        for (let attempt = 0; attempt < 4; attempt++) {
+          // a retry waits a little longer each time (the server said "busy")
+          if (attempt) await new Promise(res => setTimeout(res, 800 * attempt + Math.random() * 400));
           try {
             // no-cache: a changed file must not come from the HTTP cache
             const r = await fetch(url, { cache: 'no-cache', headers: { 'x-offline-save': '1' } });
-            if (!r.ok) { why = 'HTTP ' + r.status; break; }   // gone (404): retrying won't help
+            if (!r.ok) {
+              why = 'HTTP ' + r.status;
+              // 503 / 429 / 5xx: GitHub Pages refusing a burst, try again later;
+              // 404 and other 4xx: gone, retrying won't help
+              if (r.status === 429 || r.status >= 500) continue;
+              break;
+            }
             // old ?v= copies of this file go, the fresh stamped copy stays
             const olds = stored.get(url.split('?')[0]) || [];
             await cache.put(url, await stamp(r));
