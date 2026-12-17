@@ -165,8 +165,8 @@ async function computeStatus(m) {
   const cache = await caches.open(CACHE);
   const all = [...new Set((m.shell || []).concat(...Object.values(m.books || {})))];
   // each file checked once: cached AND the same content as the manifest
-  const ok = {};
-  await Promise.all(all.map(async p => { ok[p] = await fresh(cache, p, m); }));
+  const res = await checkAll(cache, all, m), ok = {};
+  all.forEach((p, i) => { ok[p] = res[i]; });
   const has = list => list.every(p => ok[p]);
   const shell = has(m.shell || []);
   const books = {};
@@ -227,17 +227,34 @@ function precache(books, onProgress) {
 // SHA-1 of what was actually stored in an x-hash header. A copy whose hash
 // differs (the file changed in a deploy) counts as missing: the card goes
 // red, "Save all" fetches just those files. Same scheme in shelf.js.
-async function fresh(cache, p, m) {
-  const r = await cache.match(new URL(p, SCOPE).href, { ignoreSearch: true });
-  if (!r) return false;
-  const want = m && m.hashes && m.hashes[p];
-  return !want || r.headers.get('x-hash') === want;
+// Checking many files: ONE cache.keys() call gives every stored URL; a file
+// missing from it is missing, no lookup needed. Only files with a hash to
+// compare are read, by their exact stored URL, a few at a time. (A
+// cache.match(..., { ignoreSearch: true }) per file scanned the whole cache
+// each time: hundreds of them at once on every page load held up the page's
+// own script loads for seconds on phones.)
+async function checkAll(cache, paths, m) {
+  const byPath = new Map();
+  (await cache.keys()).forEach(k => { const u = k.url.split('?')[0]; if (!byPath.has(u)) byPath.set(u, k); });
+  const ok = new Array(paths.length).fill(false), todo = [];
+  paths.forEach((p, i) => {
+    const k = byPath.get(new URL(p, SCOPE).href);
+    if (!k) return;
+    const want = m && m.hashes && m.hashes[p];
+    if (!want) ok[i] = true; else todo.push([i, k, want]);
+  });
+  for (let j = 0; j < todo.length; j += 8) {
+    await Promise.all(todo.slice(j, j + 8).map(async ([i, k, want]) => {
+      const r = await cache.match(k);
+      ok[i] = !!r && r.headers.get('x-hash') === want;
+    }));
+  }
+  return ok;
 }
 
 async function fill(paths, onProgress, m) {
   const cache = await caches.open(CACHE);
-  // all checks at once (one by one took seconds on phones)
-  const ok = await Promise.all(paths.map(p => fresh(cache, p, m)));
+  const ok = await checkAll(cache, paths, m);
   const todo = paths.filter((p, i) => !ok[i]).map(p => new URL(p, SCOPE).href);
   // a few at a time: keeps the connection free for what the reader is doing
   let done = 0;
@@ -323,7 +340,8 @@ async function serve(req, url, e) {
   // the reload). Then: network first, a deploy (new ?v= in the script tags)
   // shows at once, and the manifest is checked too (precache).
   if (req.mode === 'navigate') {
-    const old = await cache.match(req, { ignoreSearch: true });
+    // exact key first (fast); the whole-cache ignoreSearch scan only on a miss
+    const old = await cache.match(req) || await cache.match(req, { ignoreSearch: true });
     if (old) {
       const wins = await self.clients.matchAll({ type: 'window' });
       const fresh = refreshNext || wins.length === 0;

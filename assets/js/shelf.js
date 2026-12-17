@@ -569,7 +569,8 @@
       const all = [...new Set((m.shell || []).concat(...Object.values(m.books || {})))];
       // cached AND same content as the manifest (x-hash, see sw.js fresh())
       const ok = {};
-      await Promise.all(all.map(async p => { ok[p] = await fresh(cache, scope, p, m); }));
+      const res = await checkAll(cache, scope, all, m);
+      all.forEach((p, i) => { ok[p] = res[i]; });
       const hasAll = list => list.every(p => ok[p]);
       const shell = hasAll(m.shell || []);
       const books = {};
@@ -578,12 +579,29 @@
       const missing = all.reduce((s, p) => s + (ok[p] ? 0 : sizes[p] || 0), 0);
       return { type: 'offline-status', shell, books, bytes: m.bytes || 0, missing };
     }
-    async function fresh(cache, scope, p, m) {
-      if (!cache) return false;
-      const r = await cache.match(new URL(p, scope).href, { ignoreSearch: true });
-      if (!r) return false;
-      const want = m.hashes && m.hashes[p];
-      return !want || r.headers.get('x-hash') === want;
+    // many files at once: one cache.keys() call, then exact reads only for
+    // files with a hash to compare, a few at a time (same as sw.js checkAll;
+    // a per-file ignoreSearch match scanned the whole cache each time and
+    // held the library up for seconds on phones)
+    async function checkAll(cache, scope, paths, m) {
+      const ok = new Array(paths.length).fill(false);
+      if (!cache) return ok;
+      const byPath = new Map();
+      (await cache.keys()).forEach(k => { const u = k.url.split('?')[0]; if (!byPath.has(u)) byPath.set(u, k); });
+      const todo = [];
+      paths.forEach((p, i) => {
+        const k = byPath.get(new URL(p, scope).href);
+        if (!k) return;
+        const want = m.hashes && m.hashes[p];
+        if (!want) ok[i] = true; else todo.push([i, k, want]);
+      });
+      for (let j = 0; j < todo.length; j += 8) {
+        await Promise.all(todo.slice(j, j + 8).map(async ([i, k, want]) => {
+          const r = await cache.match(k);
+          ok[i] = !!r && r.headers.get('x-hash') === want;
+        }));
+      }
+      return ok;
     }
     // stored copy with x-hash = SHA-1 of the body (first 16 hex); also turns
     // a redirected response into a plain one. Same as sw.js clean().
@@ -608,7 +626,7 @@
       await cache.put(murl, r0);
       const all = [...new Set((m.shell || []).concat(...Object.values(m.books || {})))];
       // new or changed files (all checks run at once)
-      const ok = await Promise.all(all.map(p => fresh(cache, scope, p, m)));
+      const ok = await checkAll(cache, scope, all, m);
       const todo = all.filter((p, i) => !ok[i]).map(p => new URL(p, scope).href);
       // files no longer in the manifest (removed from a book): drop them
       const keep = new Set(all.map(p => new URL(p, scope).href).concat(murl));
@@ -641,8 +659,9 @@
           } catch (err) { why = (err && (err.name + ': ' + err.message)) || String(err); }   // dropped, offline, quota
         }
         // saved, but its content differs from the manifest: still counts as missing
-        if (!why && !(await fresh(cache, scope, rel(url), m))) {
-          const got = await cache.match(url);
+        const want = !why && (m.hashes || {})[rel(url)];
+        const got = want ? await cache.match(url) : null;
+        if (want && !(got && got.headers.get('x-hash') === want)) {
           why = 'hash mismatch (manifest ' + ((m.hashes || {})[rel(url)] || '?') + ', got ' + (got && got.headers.get('x-hash')) + ')';
         }
         if (why) failed.push({ file: rel(url), why, size: (m.sizes || {})[rel(url)] || 0 });
@@ -687,9 +706,10 @@
         if (button(0) && !saving && !allSaved && !saveBtn.dataset.state) idle(0);
       }, () => {});
       ask();
-      refreshLocal();
-      // again once the background shell caching has had time to land
-      setTimeout(refreshLocal, 4000);
+      // the page's own check of the saved files: once, a little after the
+      // library is up (the last known state shows meanwhile), so it never
+      // competes with the cover pictures loading
+      setTimeout(refreshLocal, 2500);
       // an updated sw.js took over (an older worker may not know 'status'):
       // ask the new one
       sw.addEventListener('controllerchange', ask);
@@ -729,20 +749,8 @@
     window.scrollTo(0, 0);
   }
 
-  // #perf: the on-screen timing panel (assets/js/perf.js), remembered until #noperf
-  function wirePerf() {
-    try {
-      if (/noperf/.test(location.hash)) localStorage.removeItem('libraryPerf');
-      else if (/perf/.test(location.hash)) localStorage.setItem('libraryPerf', '1');
-      if (localStorage.getItem('libraryPerf') !== '1') return;
-      const s = document.createElement('script');
-      s.src = 'assets/js/perf.js?v=1';
-      document.body.appendChild(s);
-    } catch (e) { /* private mode */ }
-  }
-
   function start() {
-    wirePerf();
+    try { localStorage.removeItem('libraryPerf'); } catch (e) { /* the old #perf panel's switch */ }
     trackHeight();
     const root = document.getElementById('shelf');
     if (root) mountShelf(root);
