@@ -1,14 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <!-- a little round paper world with a tiny tower and a tree standing on it -->
-  <defs><clipPath id="g"><circle cx="32" cy="38" r="24"/></clipPath></defs>
-  <circle cx="32" cy="38" r="24" fill="#8fc9e8"/>
-  <g clip-path="url(#g)">
-    <path d="M6 36 C14 28 24 34 30 30 C38 25 46 32 58 28 V64 H6Z" fill="#8cc06a"/>
-    <path d="M22 46 C28 42 34 48 42 44" fill="none" stroke="#f3e6cd" stroke-width="3" stroke-linecap="round"/>
+  <!-- a round globe on the book's warm tile: big shapes only, so it still reads at 16 px -->
+  <defs><clipPath id="g"><circle cx="32" cy="33" r="22"/></clipPath></defs>
+  <rect width="64" height="64" rx="14" fill="#f2e3c4"/>
+  <circle cx="32" cy="33" r="22" fill="#3f8fd0"/>
+  <g clip-path="url(#g)" fill="#5fb04a">
+    <path d="M12 22 C17 15 27 14 30 20 C32 25 27 28 28 33 C29 39 23 43 19 40 C15 37 16 31 12 29Z"/>
+    <path d="M36 14 C43 13 50 18 53 25 C49 27 45 24 41 27 C38 29 34 25 36 20Z"/>
+    <path d="M38 36 C43 33 51 35 54 40 C52 47 45 52 40 50 C36 47 35 40 38 36Z"/>
   </g>
-  <circle cx="32" cy="38" r="24" fill="none" stroke="#4a3a2a" stroke-width="2.5"/>
-  <path d="M30 8 L34 8 L37 26 L41 26 L41 29 L23 29 L23 26 L27 26Z" fill="#c9924f" stroke="#4a3a2a" stroke-width="1.6" stroke-linejoin="round"/>
-  <path d="M28 18 H36" stroke="#4a3a2a" stroke-width="1.6"/>
-  <circle cx="47" cy="22" r="6" fill="#e9a23b" stroke="#4a3a2a" stroke-width="1.6"/>
-  <path d="M47 28 V31" stroke="#4a3a2a" stroke-width="2"/>
+  <circle cx="32" cy="33" r="22" fill="none" stroke="#1f3f66" stroke-width="3"/>
+  <!-- a red map pin on top: the place we are visiting -->
+  <path d="M44 4 C38 4 35 8.5 35 13 C35 19 44 26 44 26 C44 26 53 19 53 13 C53 8.5 50 4 44 4Z" fill="#e2483d" stroke="#7a1f16" stroke-width="2" stroke-linejoin="round"/>
+  <circle cx="44" cy="13" r="3.4" fill="#fff"/>
 </svg>

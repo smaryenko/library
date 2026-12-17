@@ -758,6 +758,10 @@ function makeGlobe(renderer) {
     const mine = pos;
     // the slot to use: a free one, else the place furthest from here (rolled out of sight)
     const free = slots.find(s => !s.active) || slots.filter(s => s.pos !== from).sort((a, b) => Math.abs(b.pos - mine) - Math.abs(a.pos - mine))[0];
+    // going back to a place that is still up (rolling away after a quick
+    // forward turn): drop that old copy, or the place stood up twice, its
+    // landmark popping up over its own still-standing copy
+    slots.forEach(s => { if (s !== free && s.active && s.pos === mine) clearSlot(s); });
     clearSlot(free); free.active = true; free.pos = mine; free.t = -9999;   // claimed (no other click takes it)
     turn = turn
       ? { t: 0, from: globeRot, to: mine * STEP, dur: CHAIN_T, chain: true }

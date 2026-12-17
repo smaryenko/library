@@ -199,11 +199,17 @@
     return cv;
   }
   function seedOf(i) { let h = 2166136261; for (const ch of F[i].id + mode) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; }
+  let puzzleSeq = 0;
   async function startPuzzle(i) {
+    // each call gets a token: after a quick i -> j -> i, the first call's
+    // picture can arrive after the second started; only the newest builds,
+    // so the floor never gets two jigsaw boards stacked
+    const tok = ++puzzleSeq;
     endPuzzle(); touched = false;
     if (isOpen(i)) return;
     const image = await composite(i);
-    if (cur !== i || isOpen(i)) return;
+    if (tok !== puzzleSeq || cur !== i || isOpen(i)) return;
+    endPuzzle();
     const [cols, rows] = MODES[mode];
     layer.classList.add('is-puzzle');
     puzzle = window.DeliveryJigsaw.create({
