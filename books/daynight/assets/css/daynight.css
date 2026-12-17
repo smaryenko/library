@@ -39,6 +39,8 @@ body.dn-live .spread > .dn-ground .dn-g > svg { will-change: transform; }
   transition: opacity 280ms ease-out;
 }
 .spread > .popup-ground.is-in { animation: dn-ground-in 300ms ease-out both; }
+/* the next page's meadow, drawn ahead under the shown one (slider.js parkGround) */
+.spread > .popup-ground.dn-parked { opacity: .01; pointer-events: none; animation: none; }
 /* the old ground stays fully opaque under the incoming one until it is
    removed, so the paper never shows through a half-faded meadow */
 .spread > .popup-ground.is-out { opacity: 1; }

@@ -423,15 +423,15 @@
   //  - `<svg data-floor="Y">`: viewBox rows Y..bottom map onto the page as
   //    SEEN, far edge to near edge, so a piece whose base sits at row y
   //    stands on that depth of the page.
-  function fitSpreadSlot(slot, capSlot, ar, page) {
-    fitted = { slot, capSlot, ar, page, spread: true };
+  // Where a pop-up scene goes (overlay coordinates), without touching any
+  // slot (shared with the next-page prerender, as imageBox).
+  function spreadBox(svg, ar) {
     const o = overlayEl.getBoundingClientRect();
     const a = pageBox(leftPanelEl), b = pageBox(rightPanelEl);
-    if (!(a.width > 0) || !(b.width > 0) || !o.width) return;
+    if (!(a.width > 0) || !(b.width > 0) || !o.width) return null;
     const left = a.left, right = b.left + b.width;
     const top = Math.min(a.top, b.top);
     const bottom = Math.max(a.top + a.height, b.top + b.height);
-    const svg = slot.querySelector('.layer svg');
     const vb = svg ? (svg.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number) : [];
     const floor = svg ? parseFloat(svg.getAttribute('data-floor')) : NaN;
     let w, h;
@@ -445,6 +445,14 @@
     if (h > maxH) { h = maxH; w = h * ar; }
     const cx = (left + right) / 2 - o.left;
     const by = bottom - o.top;
+    return { left: cx - w / 2, top: by - h, width: w, height: h, cx, by, top0: top, bottom, left0: left, right, o };
+  }
+  function fitSpreadSlot(slot, capSlot, ar, page) {
+    fitted = { slot, capSlot, ar, page, spread: true };
+    const B = spreadBox(slot.querySelector('.layer svg'), ar);
+    if (!B) return;
+    const w = B.width, h = B.height, cx = B.cx, by = B.by;
+    const left = B.left0, right = B.right, top = B.top0, bottom = B.bottom;
     Object.assign(slot.style, {
       left: `${cx - w / 2}px`, top: `${by - h}px`,
       width: `${w}px`, height: `${h}px`, aspectRatio: 'auto', transform: 'none'
@@ -588,10 +596,22 @@
   function fitImageSlot(slot, panel, ar, page) {
     if (!page && fitted && fitted.slot === slot) page = fitted.page;
     fitted = { slot, panel, ar, page };
+    const host = slot.querySelector('.obj-host');
+    const b = imageBox(panel, ar, host, page);
+    if (!b) return;
+    Object.assign(slot.style, {
+      left: `${b.left}px`, top: `${b.top}px`, width: `${b.width}px`, height: `${b.height}px`,
+      aspectRatio: 'auto', transform: 'none'
+    });
+    if (host) placeHitBox(host, b.c);
+  }
+  // Where an image-page picture goes (overlay coordinates), without touching
+  // any slot: fitImageSlot uses it, and the next-page prerender sizes its
+  // parked copy with it, so the picture is drawn at its final size ahead.
+  function imageBox(panel, ar, host, page) {
     const o = overlayEl.getBoundingClientRect();
     const p = pageBox(panel);
-    if (!(p.width > 0) || !(p.height > 0) || !o.width) return;
-    const host = slot.querySelector('.obj-host');
+    if (!(p.width > 0) || !(p.height > 0) || !o.width) return null;
     const c = host ? contentBox(host, page) : { x: 0, y: 0, w: 1, h: 1 };
     // size the DRAWN CONTENT to the rule (page width minus margins, height
     // cap), then grow the slot so the whole viewBox keeps that scale
@@ -606,12 +626,7 @@
     // centre the content (not the viewBox) on the page as seen
     const cx = p.left + p.width / 2 - o.left;
     const cy = p.top + p.height / 2 - o.top;
-    Object.assign(slot.style, {
-      left: `${cx - cw / 2 - c.x * w}px`, top: `${cy - ch / 2 - c.y * h}px`,
-      width: `${w}px`, height: `${h}px`,
-      aspectRatio: 'auto', transform: 'none'
-    });
-    if (host) placeHitBox(host, c);
+    return { left: cx - cw / 2 - c.x * w, top: cy - ch / 2 - c.y * h, width: w, height: h, c, o };
   }
 
   // Tap target: one box over the picture's area (its drawn content box, or
@@ -674,7 +689,12 @@
   PHONE_LANDSCAPE.addEventListener('change', centreStage);
 
   let refitTimer = null;
+  // phones fire resize with an unchanged size when the app comes back from
+  // the background; refitting then restyled the picture and redrew it
+  let fitW = innerWidth, fitH = innerHeight;
   window.addEventListener('resize', () => {
+    if (innerWidth === fitW && innerHeight === fitH) return;
+    fitW = innerWidth; fitH = innerHeight;
     clearTimeout(refitTimer);
     refitTimer = setTimeout(() => {
       centreStage();
@@ -828,7 +848,7 @@
     // the book
     prerenderTimer = setTimeout(() => {
       prerenderTimer = null;
-      const run = () => { prerenderIdle = null; buildPrerender(page, slot); };
+      const run = () => { prerenderIdle = null; buildPrerender(page, slot, i); };
       prerenderIdle = window.requestIdleCallback
         ? { id: requestIdleCallback(run, { timeout: 1500 }), idle: true }
         : { id: setTimeout(run, 0), idle: false };
@@ -849,7 +869,7 @@
     return prerenderBox;
   }
 
-  function buildPrerender(page, slot) {
+  function buildPrerender(page, slot, i) {
     {
       if (leaving) return;
       const r = slot.getBoundingClientRect();
@@ -869,11 +889,22 @@
       prerenderBox.appendChild(host);
       host.__obj = obj;
       prerender = { page, host, obj, key: prerenderKey() };
-      // let it paint twice (decode images, rasterise once), then hide it so
-      // the parked copy costs no compositing / GPU memory while it waits
-      requestAnimationFrame(() => requestAnimationFrame(() => {
-        if (prerender && prerender.host === host) host.style.visibility = 'hidden';
-      }));
+      // Drawn at the size and place it will have on the page (same fit as
+      // renderSpread), so the turn just moves an already-drawn picture in:
+      // drawn at the old slot's size it had to be drawn again after the move.
+      const svg = host.querySelector('.layer svg');
+      const ar = aspectOf(host);
+      const b = isPopup(page) ? spreadBox(svg, ar)
+        : imageBox(imageOnLeft(i) ? leftPanelEl : rightPanelEl, ar, host, page);
+      if (b && b.width > 0 && b.height > 0) {
+        Object.assign(host.style, {
+          left: `${b.o.left + b.left}px`, top: `${b.o.top + b.top}px`,
+          width: `${b.width}px`, height: `${b.height}px`
+        });
+      }
+      // It stays painted (the box is opacity .01, nothing to see): hiding it
+      // let the browser drop the drawn picture, so it was drawn again at the
+      // turn. Costs the memory of one page's picture while it waits.
     }
   }
 

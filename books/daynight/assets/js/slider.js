@@ -56,9 +56,17 @@
   function placeGround(page) {
     const spread = document.querySelector('.book .spread');
     if (!spread) return null;
-    const olds = Array.from(spread.querySelectorAll(':scope > .popup-ground:not(.is-out)'));
+    const olds = Array.from(spread.querySelectorAll(':scope > .popup-ground:not(.is-out):not(.dn-parked)'));
     const g = page && typeof page.ground === 'function' ? (groundCache.get(page) || makeGround(page)) : null;
     if (page) groundCache.delete(page);
+    // the next page's meadow was parked in the spread already drawn (see
+    // parkGround): just show it where it is and drop the old one. Nothing is
+    // moved or drawn again, so the meadow changes at once.
+    if (g && g.classList.contains('dn-parked') && g.parentNode === spread) {
+      olds.forEach(o => o.remove());
+      g.classList.remove('dn-parked');
+      return g;
+    }
     // Same kind of ground (day + night copies, or the dusk one): keep the
     // ground element where it is and swap only its printed pictures in place.
     // Fading a whole new meadow in over the old one put two full meadows
@@ -95,11 +103,30 @@
       ['tl', 'tr', 'bl', 'br'].map(c => `<i class="dn-corner dn-${c}"></i>`).join('');
     return g;
   }
+  // A prepared meadow is put into the spread right away, under the shown one
+  // and invisible (opacity .01), so the browser draws it ahead of the turn,
+  // with the current seam already applied. placeGround then only un-parks it.
+  function parkGround(g) {
+    const spread = document.querySelector('.book .spread');
+    if (!spread) return g;
+    g.classList.add('dn-parked');
+    const cur = spread.querySelector(':scope > .popup-ground:not(.is-out):not(.dn-parked)');
+    if (cur) spread.insertBefore(g, cur); else spread.appendChild(g);
+    const gw = g.offsetWidth;
+    reveal(g.querySelector('.dn-g-night'), 'n', shared, gw);
+    reveal(g.querySelector('.dn-g-day'), 'd', shared, gw);
+    return g;
+  }
   let groundIdle = 0;
   function prepareGrounds(i) {
     const pages = window.BOOK_PAGES || [];
     const want = [pages[i + 1], pages[i - 1]].filter(p => p && typeof p.ground === 'function');
-    Array.from(groundCache.keys()).forEach(p => { if (want.indexOf(p) < 0) groundCache.delete(p); });
+    Array.from(groundCache.keys()).forEach(p => {
+      if (want.indexOf(p) >= 0) return;
+      const g = groundCache.get(p);
+      if (g && g.classList.contains('dn-parked')) g.remove();
+      groundCache.delete(p);
+    });
     const todo = want.filter(p => !groundCache.has(p));
     const idle = window.requestIdleCallback || (fn => setTimeout(fn, 200));
     const cancel = window.cancelIdleCallback || clearTimeout;
@@ -108,7 +135,7 @@
       groundIdle = 0;
       const p = todo.shift();
       if (!p) return;
-      if (!groundCache.has(p)) groundCache.set(p, makeGround(p));
+      if (!groundCache.has(p)) groundCache.set(p, parkGround(makeGround(p)));
       if (todo.length) groundIdle = idle(next, { timeout: 2500 });
     };
     // after the turn and the engine's own prerender have settled
@@ -350,7 +377,13 @@
     // OLD layout and left the seam, the divider and the text in the wrong
     // place until a reload. Re-measure after the refit, then once more.
     let rz = [];
+    // Coming back from the background, phones fire resize / visualViewport
+    // events with the SAME size; refitting then resized the scene and redrew
+    // every layer (a flicker). Only a real size change refits.
+    let lastW = innerWidth, lastH = innerHeight;
     const remeasure = () => {
+      if (innerWidth === lastW && innerHeight === lastH) return;
+      lastW = innerWidth; lastH = innerHeight;
       rz.forEach(clearTimeout);
       rz = [260, 700].map(ms => setTimeout(() => {
         if (!host.isConnected) return;
@@ -490,6 +523,8 @@
     else { paintLeaf('back', old, 'left'); paintLeaf('front', null); }
   }
   function leafLands(ground) {
+    return;   // plain leaf: see watchLeaf
+    // eslint-disable-next-line no-unreachable
     if (!isTurning()) return;
     if (leafEl().classList.contains('forward')) paintLeaf('back', ground, 'left');
     else paintLeaf('front', ground, 'right');
@@ -501,7 +536,8 @@
     let was = false;
     new MutationObserver(() => {
       const now = leaf.classList.contains('flipping');
-      if (now && !was) leafLifts();
+      // the turning leaf stays plain paper (no copy of the meadow on it):
+      // painting it cost a layout + paint at the flip start and middle
       if (!now) { paintLeaf('front', null); paintLeaf('back', null); }
       was = now;
     }).observe(leaf, { attributes: true, attributeFilter: ['class'] });
