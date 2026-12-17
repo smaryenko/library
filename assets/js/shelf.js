@@ -729,7 +729,20 @@
     window.scrollTo(0, 0);
   }
 
+  // #perf: the on-screen timing panel (assets/js/perf.js), remembered until #noperf
+  function wirePerf() {
+    try {
+      if (/noperf/.test(location.hash)) localStorage.removeItem('libraryPerf');
+      else if (/perf/.test(location.hash)) localStorage.setItem('libraryPerf', '1');
+      if (localStorage.getItem('libraryPerf') !== '1') return;
+      const s = document.createElement('script');
+      s.src = 'assets/js/perf.js?v=1';
+      document.body.appendChild(s);
+    } catch (e) { /* private mode */ }
+  }
+
   function start() {
+    wirePerf();
     trackHeight();
     const root = document.getElementById('shelf');
     if (root) mountShelf(root);

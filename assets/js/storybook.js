@@ -758,8 +758,11 @@
     // a book whose live picture keeps per-visit state it can't hand back
     // (hiding: the scratched fur + the caption it writes) opts out with
     // `window.BOOK_KEEP_PREV = false`
+    // OFF by default since text blinked after turns on Android in every book
+    // (suspected: the parked host moving mid pop-in); a book opts in with
+    // `window.BOOK_KEEP_PREV = true`
     if (!s || !s.r || s.page === page || leaving || window.BOOK_PRERENDER === false ||
-        window.BOOK_KEEP_PREV === false) return;
+        window.BOOK_KEEP_PREV !== true) return;
     if (!s.r.width || !s.r.height) return;
     const host = s.host;
     host.className = 'obj-host';

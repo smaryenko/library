@@ -145,6 +145,17 @@
     wireDebug();
   }
   function wireDebug() {
+    // #perf on any page: the on-screen timing panel (assets/js/perf.js),
+    // remembered until #noperf
+    try {
+      if (/noperf/.test(window.location.hash)) localStorage.removeItem('libraryPerf');
+      else if (/perf/.test(window.location.hash)) localStorage.setItem('libraryPerf', '1');
+      if (localStorage.getItem('libraryPerf') === '1') {
+        var ps = document.createElement('script');
+        ps.src = fromShelfRoot('assets/js/perf.js?v=1');
+        document.body.appendChild(ps);
+      }
+    } catch (e) { /* private mode */ }
     function load() {
       if (!/debug/.test(window.location.hash) || window.__bookDebug) return;
       var s = document.createElement('script');

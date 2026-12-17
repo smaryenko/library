@@ -317,9 +317,9 @@ nothing special, but:
   into `.obj-slot` when shown.
 - Opt out for pictures that do live work once mounted (space's canvas
   spheres would spin in the parked copy).
-- The page just left is parked too (host marked `data-parked-prev`), so one
-  turn back reuses it. A book whose live picture keeps per-visit state opts
-  out of that alone with `window.BOOK_KEEP_PREV = false`.
+- Opt-in `window.BOOK_KEEP_PREV = true`: the page just left is parked too
+  (host marked `data-parked-prev`), so one turn back reuses it. Off by
+  default: text blinked after turns on Android.
 - Branching books: `window.BOOK_NEXT_INDEX = i => index` picks the page to
   prerender (-1: none yet), `window.BOOK_PRERENDER_KEY = () => string` names
   the state the pictures depend on; a parked copy built under another key is
