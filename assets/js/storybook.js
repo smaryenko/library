@@ -1105,8 +1105,14 @@
       clearFlipTimers();
       index = target;
       updateStatus();
+      // every turn cross-fades the same way: a page that wasn't prepared yet
+      // (a turn back, a jump, a quick second tap) is built into the back
+      // layer right now, at its final size, and then faded in like the rest
+      if (!(buffer && buffer.i === index)) buildBuffer(index);
       renderSpread(index, { animate: false });
-      if (!lastFromPre) popIn();
+      // no grow-in here either (a page not prepared, e.g. a turn back): the
+      // pop scaled the picture while the book's own code measured it, so the
+      // slider and the texts were placed from a shrunken box
       busy = false;
       return;
     }

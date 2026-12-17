@@ -56,9 +56,12 @@
   function placeGround(page) {
     const spread = document.querySelector('.book .spread');
     if (!spread) return null;
-    const olds = Array.from(spread.querySelectorAll(':scope > .popup-ground:not(.is-out):not(.dn-parked)'));
+    const olds = Array.from(spread.querySelectorAll(':scope > .popup-ground:not(.is-out):not(.dn-parked):not(.dn-fade-out)'));
     const g = page && typeof page.ground === 'function' ? (groundCache.get(page) || makeGround(page)) : null;
     if (page) groundCache.delete(page);
+    // not prepared ahead (a quick tap, a jump): park it now, so it takes the
+    // same cross-fade path as a prepared one
+    if (g && !g.parentNode && document.body.classList.contains('book-swap-layers') && olds.length) parkGround(g);
     // the next page's meadow was parked in the spread already drawn (see
     // parkGround): just show it where it is and drop the old one. Nothing is
     // moved or drawn again, so the meadow changes at once.
@@ -115,7 +118,7 @@
     const spread = document.querySelector('.book .spread');
     if (!spread) return g;
     g.classList.add('dn-parked');
-    const cur = spread.querySelector(':scope > .popup-ground:not(.is-out):not(.dn-parked)');
+    const cur = spread.querySelector(':scope > .popup-ground:not(.is-out):not(.dn-parked):not(.dn-fade-out)');
     if (cur) spread.insertBefore(g, cur); else spread.appendChild(g);
     const gw = g.offsetWidth;
     reveal(g.querySelector('.dn-g-night'), 'n', shared, gw);
@@ -191,6 +194,11 @@
     const scene = host.querySelector('.scene');
     if (!page || !scene) return;
     host.__dn = true;
+    // measure THIS page: the shared `geo` still held the previous page's
+    // ground corners (that meadow is faded out and removed with the
+    // cross-fade), so the seam was computed from a gone element and the
+    // halves and texts were clipped / placed wrongly while dragging
+    geo = null;
     host.classList.add('dn-host');
     document.body.classList.add('dn-slider-on');
     setLive(true);
