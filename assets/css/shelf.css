@@ -603,3 +603,56 @@ body {
     background: linear-gradient(160deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.1));
   }
 }
+
+/* ---- about: the (i) in the top-right corner and its card ---- */
+.about {
+  position: fixed;
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  right: calc(10px + env(safe-area-inset-right, 0px));
+  z-index: 50;
+}
+/* no blue tap flash (Android Chrome) on the button, the card or its links */
+.about, .about * { -webkit-tap-highlight-color: transparent; }
+.about-btn:focus:not(:focus-visible), .about-action:focus:not(:focus-visible) { outline: none; }
+.about-btn {
+  width: 40px; height: 40px; padding: 8px;
+  border: 0; border-radius: 50%; cursor: pointer;
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  color: #eef1f8;
+}
+.about-btn svg { width: 100%; height: 100%; display: block; }
+.about-btn:hover, .about-btn[aria-expanded="true"] { background: rgba(255, 255, 255, 0.2); }
+.about-btn:focus-visible { outline: 2px solid #ffd36e; outline-offset: 2px; }
+.about-card {
+  position: absolute; top: 48px; right: 0;
+  width: min(300px, calc(100vw - 24px));
+  padding: 14px 16px 16px; border-radius: 16px;
+  background: #1b2138; color: #eef1f8;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  font: 14px/1.4 'Nunito', system-ui, sans-serif;
+  text-align: left;
+}
+.about-card[hidden] { display: none; }
+.about-card p { margin: 0 0 8px; }
+/* the same gold -> peach -> rose -> lavender as the "Story Library" title */
+.about-total {
+  font: 700 22px/1.2 'Fredoka', 'Nunito', sans-serif;
+  color: #ffd8a0;
+  background: linear-gradient(100deg, #ffe08a 0%, #ffb88a 34%, #ff9ec4 66%, #c9b4ff 100%);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+  width: max-content;
+}
+.about-kinds { color: #b9c6ec; }
+.about-note { color: #cfd6ee; }
+.about-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+/* both buttons alike: icon at the left, label after it */
+.about-action {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 46px; padding: 8px 14px; border-radius: 12px;
+  background: rgba(255, 255, 255, 0.1); color: #fff; text-decoration: none;
+  font-weight: 700;
+}
+.about-action svg { width: 24px; height: 24px; flex: none; }
+.about-action:hover, .about-action:focus-visible { background: rgba(255, 255, 255, 0.2); outline: none; }

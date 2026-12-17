@@ -831,7 +831,83 @@
     window.scrollTo(0, 0);
   }
 
+  // --- about: a small (i) in the corner ------------------------------------
+  // Hover (mouse) or tap (touch / keyboard) opens a card: how many books and of
+  // which kind (counted from window.STORIES, so it stays right as books are
+  // added), whose library it is, a mail button and a link to the personal website.
+  // Tap / click outside or Escape closes it.
+  const ABOUT = {
+    author: 'Stanislav Maryenko',
+    mail: 'gotheg@gmail.com',
+    site: 'https://smaryenko.github.io/'
+  };
+  function wireAbout() {
+    const list = window.STORIES || [];
+    const count = k => list.filter(s => s.category === k).length;
+    const kinds = [['fiction', 'fiction'], ['non-fiction', 'non-fiction'], ['puzzle', 'puzzle']]
+      .map(([k, word]) => [count(k), word]).filter(([c]) => c > 0);
+    const wrap = el('div', 'about');
+    const btn = el('button', 'about-btn');
+    btn.type = 'button';
+    btn.setAttribute('aria-label', 'About this library');
+    btn.setAttribute('aria-expanded', 'false');
+    btn.setAttribute('aria-controls', 'about-card');
+    btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/>' +
+      '<path d="M12 10.5v6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="7.2" r="1.5" fill="currentColor"/></svg>';
+    const card = el('div', 'about-card');
+    card.id = 'about-card';
+    card.setAttribute('role', 'dialog');
+    card.setAttribute('aria-label', 'About this library');
+    card.hidden = true;
+    const p = (cls, text) => { const e = el('p', cls); e.textContent = text; return e; };
+    const subject = encodeURIComponent('Story Library');
+    const body = encodeURIComponent('Hello! I found a mistake / have an idea / would like a book about: ');
+    card.append(
+      p('about-total', list.length + ' books'),
+      p('about-kinds', kinds.map(([c, w]) => c + ' ' + w).join(' · ')),
+      p('about-author', 'A library by ' + ABOUT.author + '.'),
+      p('about-note', 'Spotted a mistake, have an idea for a theme or a book you would like to see? Write to me:')
+    );
+    const actions = el('div', 'about-actions');
+    const mail = el('a', 'about-action');
+    mail.href = 'mailto:' + ABOUT.mail + '?subject=' + subject + '&body=' + body;
+    const ICON = d => '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>';
+    // envelope / globe, the same size and stroke
+    mail.innerHTML = ICON('<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M4 7l8 6 8-6"/>') + '<span>Write to me</span>';
+    const site = el('a', 'about-action');
+    site.href = ABOUT.site;
+    site.target = '_blank';
+    site.rel = 'noopener';
+    site.innerHTML = ICON('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"/>') + '<span>My personal website</span>';
+    actions.append(mail, site);
+    card.appendChild(actions);
+    wrap.append(btn, card);
+    document.body.appendChild(wrap);
+
+    let pinned = false, hoverT = 0;
+    const show = on => {
+      card.hidden = !on;
+      btn.setAttribute('aria-expanded', on ? 'true' : 'false');
+      if (!on) pinned = false;
+    };
+    const HOVER = matchMedia('(hover: hover) and (pointer: fine)').matches;
+    if (HOVER) {
+      wrap.addEventListener('pointerenter', () => { clearTimeout(hoverT); show(true); });
+      wrap.addEventListener('pointerleave', () => { if (!pinned) hoverT = setTimeout(() => show(false), 250); });
+    }
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      if (pinned) { show(false); return; }
+      pinned = true; show(true);
+    });
+    // the carousel's window listeners must not see taps on the card
+    ['pointerdown', 'pointerup', 'click'].forEach(t => wrap.addEventListener(t, e => e.stopPropagation()));
+    document.addEventListener('pointerdown', e => { if (!wrap.contains(e.target)) show(false); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !card.hidden) { show(false); btn.focus(); } });
+  }
+
   function start() {
+    wireAbout();
     try { localStorage.removeItem('libraryPerf'); } catch (e) { /* the old #perf panel's switch */ }
     trackHeight();
     const root = document.getElementById('shelf');

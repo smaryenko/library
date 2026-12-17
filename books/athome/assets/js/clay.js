@@ -47,6 +47,9 @@ const QUALITY = [
   { steps: 80, shadow: 20, ao: 3, dpr: 1 },
   { steps: 110, shadow: 28, ao: 4, dpr: 1.5 }
 ][Math.max(0, TIER)];
+// phones: at most 1 canvas pixel per CSS pixel (the raymarch costs per pixel)
+const PHONE = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 820;
+const DPR_CAP = PHONE ? 1 : 2;
 
 const TYPES = { ell: 1, box: 2, cap: 3, tor: 4, cyl: 5, cylz: 6 };
 
@@ -332,7 +335,7 @@ function frame(s) {
 
 function draw(s) {
   const c = s.svg.parentNode;
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2) * QUALITY.dpr * (s.quality || 1));
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, DPR_CAP) * QUALITY.dpr * (s.quality || 1));
   renderer.setSize(c.clientWidth || 300, c.clientHeight || 300, false);
   uniforms.uRes.value.copy(renderer.getDrawingBufferSize(new THREE.Vector2()));
   const { out, G } = frame(s);
@@ -361,7 +364,8 @@ function mount(svg) {
   const from = lastMachine != null && lastMachine !== i ? M[lastMachine].pieces : window.ATHOME_LUMP;
   lastMachine = i;
   active = { svg, machine: i, from, t: 0, acc: 0, frame: 0, act: -1, quality: 1, autoDone: false };
-  draw(active);
+  // no draw before the background shader compile is done (it would compile here and freeze)
+  if (compiled) draw(active);
 }
 
 let slow = 0, last = performance.now();
@@ -379,7 +383,7 @@ function loop(now) {
     if (!s.autoDone && s.t > MORPH.settle + AUTO_ACT) { s.autoDone = true; s.act = 0; }
     if (s.act >= 0) { s.act += STEP; if (s.act > (M.actTime || 2.4)) s.act = -1; }
   }
-  if (tick) {
+  if (tick && compiled) {
     const t0 = performance.now();
     draw(s);
     slow = performance.now() - t0 > 40 ? slow + 1 : Math.max(0, slow - 0.5);
@@ -387,6 +391,19 @@ function loop(now) {
   }
 }
 requestAnimationFrame(loop);
+
+// Warm-up: make the renderer and compile the big shader as soon as this script
+// runs, in the background where the browser can (three's compileAsync with
+// KHR_parallel_shader_compile), instead of freezing the first picture.
+let compiled = false;
+if (TIER >= 0) {
+  try {
+    setup();
+    const done = () => { compiled = true; if (active) draw(active); };
+    if (renderer.compileAsync) renderer.compileAsync(quad, ortho).then(done, done);
+    else done();
+  } catch (e) { compiled = true; }
+}
 
 new MutationObserver(() => {
   // the shown picture, not the next page's copy parked by the prerender

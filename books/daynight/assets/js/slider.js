@@ -56,13 +56,29 @@
   function placeGround(page) {
     const spread = document.querySelector('.book .spread');
     if (!spread) return null;
-    spread.querySelectorAll(':scope > .popup-ground:not(.is-out)').forEach(old => {
-      old.classList.add('is-out');
-      setTimeout(() => old.remove(), 320);
+    const olds = Array.from(spread.querySelectorAll(':scope > .popup-ground:not(.is-out)'));
+    const g = page && typeof page.ground === 'function' ? (groundCache.get(page) || makeGround(page)) : null;
+    if (page) groundCache.delete(page);
+    // Same kind of ground (day + night copies, or the dusk one): keep the
+    // ground element where it is and swap only its printed pictures in place.
+    // Fading a whole new meadow in over the old one put two full meadows
+    // (four big SVGs) on screen for every turn, which flickered on phones.
+    const old = olds.pop();
+    const sig = el => Array.from(el.querySelectorAll(':scope > .dn-g')).map(d => d.className).join('|');
+    if (old && g && sig(old) === sig(g)) {
+      olds.forEach(o => o.remove());
+      const from = g.querySelectorAll(':scope > .dn-g'), to = old.querySelectorAll(':scope > .dn-g');
+      to.forEach((d, k) => {
+        const pic = from[k] && from[k].firstElementChild;
+        if (pic && d.firstElementChild) d.replaceChild(pic, d.firstElementChild);
+      });
+      return old;
+    }
+    olds.concat(old ? [old] : []).forEach(o => {
+      o.classList.add('is-out');
+      setTimeout(() => o.remove(), 320);
     });
-    if (!page || typeof page.ground !== 'function') return null;
-    const g = groundCache.get(page) || makeGround(page);
-    groundCache.delete(page);
+    if (!g) return null;
     g.classList.add('is-in');
     spread.appendChild(g);
     return g;

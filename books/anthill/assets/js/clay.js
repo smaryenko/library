@@ -57,6 +57,11 @@ const QUALITY = [
   { steps: 110, shadow: 20, ao: 3, dpr: 1 },
   { steps: 150, shadow: 28, ao: 4, dpr: 1.5 }
 ][Math.max(0, TIER)];
+// phones (touch, small screen): the raymarch cost grows with every pixel, so
+// draw at most 1 canvas pixel per CSS pixel there (was up to 2: four times
+// the work on a high-density phone screen)
+const PHONE = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 820;
+const DPR_CAP = PHONE ? 1 : 2;
 
 const v3 = a => `vec3(${(+a[0]).toFixed(4)}, ${(+a[1]).toFixed(4)}, ${(+a[2]).toFixed(4)})`;
 const fl = v => (+v).toFixed(4);
@@ -479,7 +484,7 @@ function tick(s) {
 
 function draw(s) {
   const c = s.svg.parentNode;
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2) * QUALITY.dpr * (s.quality || 1));
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, DPR_CAP) * QUALITY.dpr * (s.quality || 1));
   renderer.setSize(c.clientWidth || 300, c.clientHeight || 300, false);
   uniforms.uRes.value.copy(renderer.getDrawingBufferSize(new THREE.Vector2()));
   const fr = A.frame(s.page, s.t, clock);
@@ -528,7 +533,24 @@ function mount(svg) {
   else if (page !== lastPage) { fly = { from: cameraNow(), to: camOf(target), u: 0 }; }
   lastPage = page;
   active = { svg, page, t: 0, state: 'idle', frame: 0, quality: active ? active.quality : 1, acc: 0 };
-  draw(active);
+  // the big raymarch shader is compiled in the background (see warm-up
+  // below); drawing before that is done would compile it right here and
+  // freeze the page for seconds on phones
+  if (compiled) draw(active);
+}
+
+// Warm-up: make the renderer and compile the shader as soon as this script
+// runs, off the main thread where the browser can (KHR_parallel_shader_compile,
+// three's compileAsync), so it overlaps with the rest of the page loading
+// instead of blocking the first picture.
+let compiled = false;
+if (TIER >= 0) {
+  try {
+    setup();
+    const done = () => { compiled = true; if (active) draw(active); };
+    if (renderer.compileAsync) renderer.compileAsync(quad, ortho).then(done, done);
+    else done();
+  } catch (e) { compiled = true; }
 }
 
 let last = performance.now(), slow = 0;
@@ -541,7 +563,7 @@ function loop(now) {
   s.acc += dt;
   let ticked = false;
   while (s.acc >= STEP) { s.acc -= STEP; s.frame++; clock += STEP; tick(s); ticked = true; }
-  if (ticked) {
+  if (ticked && compiled) {
     const t0 = performance.now();
     draw(s);
     slow = performance.now() - t0 > SLOW_MS ? slow + 1 : Math.max(0, slow - 0.5);
