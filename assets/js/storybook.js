@@ -1055,7 +1055,19 @@
     }, true);
     window.addEventListener('pointerup', e => {
       if (!start || e.pointerId !== start.id) return;
-      if (ready) { indicator().classList.add('is-loading'); location.reload(); return; }
+      if (ready) {
+        indicator().classList.add('is-loading');
+        // tell sw.js this reload should check the network (page moves don't)
+        const c = navigator.serviceWorker && navigator.serviceWorker.controller;
+        if (!c || !window.MessageChannel) { location.reload(); return; }
+        const ch = new MessageChannel();
+        let gone = false;
+        const go = () => { if (!gone) { gone = true; location.reload(); } };
+        ch.port1.onmessage = go;
+        c.postMessage({ type: 'refresh' }, [ch.port2]);
+        setTimeout(go, 400);
+        return;
+      }
       reset();
     }, true);
     window.addEventListener('pointercancel', reset, true);

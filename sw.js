@@ -14,8 +14,9 @@
 //   URL with a query (?v=N cache-busters): cache first, these never change.
 //     A new ?v= misses, comes from the network and replaces the old entry;
 //     offline, the old version (same path, any query) is served instead.
-//   Page navigations (index.html): network first, but with a stored copy the
-//     network gets NAV_WAIT_MS; slower, the copy shows and is refreshed.
+//   Page navigations (index.html): a stored copy shows at once, no network,
+//     while moving between pages. Only a fresh start (app opened anew, pull
+//     to refresh) goes network first, with NAV_WAIT_MS for a slow network.
 // Page loads skip the per-file checks when the manifest is unchanged and the
 // stored summary (SUMMARY) says everything asked for is saved.
 //   Other URLs without a query (photos): cache first, refreshed in the
@@ -41,7 +42,10 @@ const SKIP = /\/og\.(png|svg)$|\.mp3$/i;
 // network once (network-first), which is what notices it's back.
 let netDownUntil = 0;
 const DOWN_MS = 15000;
-const NAV_WAIT_MS = 1200;   // page loads: longest wait for the network when a copy is stored
+const NAV_WAIT_MS = 1200;   // fresh starts: longest wait for the network when a copy is stored
+// Network only on a fresh start (see serve()): refreshNext is set by a pull to
+// refresh, netCheck lets the next precache run fetch the manifest once.
+let refreshNext = false, netCheck = false;
 // The last status, stored next to the files (SUMMARY) with a stamp of the
 // manifest it was computed for, so a page load doesn't re-check every file.
 // It is dropped whenever this worker stores a manifest file; the shelf's
@@ -86,6 +90,11 @@ self.addEventListener('message', e => {
   const src = e.source;
   if (d.type === 'cache') e.waitUntil(precache(d.book ? [d.book] : []).then(broadcastStatus, () => {}));
   else if (d.type === 'cache-all') e.waitUntil(precache('all', progress).then(broadcastStatus, () => {}));
+  else if (d.type === 'refresh') {
+    // pull to refresh: the reload that follows asks the network
+    refreshNext = true;
+    if (e.ports && e.ports[0]) e.ports[0].postMessage('ok');
+  }
   else if (d.type === 'status') e.waitUntil(status().then(s => { if (s && src) src.postMessage(s); }));
 });
 
@@ -169,7 +178,15 @@ async function computeStatus(m) {
 }
 
 // ---- precache --------------------------------------------------------------
-async function manifest() {
+// force: a user action ("Save all"); otherwise the network is asked only on
+// a fresh start (netCheck) or when no copy is stored yet
+async function manifest(force) {
+  const want = force || netCheck;
+  netCheck = false;
+  if (!want) {
+    const old = await caches.match(MANIFEST);
+    if (old) return old.json();
+  }
   if (online()) try {
     const r = await net(MANIFEST, { cache: 'no-cache' });
     if (r.ok) {
@@ -188,7 +205,7 @@ let busy = Promise.resolve();
 function precache(books, onProgress) {
   // one run at a time, so two tabs don't download the same files twice
   busy = busy.catch(() => {}).then(async () => {
-    const m = await manifest();
+    const m = await manifest(books === 'all');
     if (!m) return;
     const ids = books === 'all' ? Object.keys(m.books || {}) : (books || []);
     // nothing changed since the last run and these are all saved: no
@@ -299,18 +316,24 @@ async function serve(req, url, e) {
     }
   }
 
-  // pages (index.html): network first, so a deploy (new book, new ?v= in the
-  // script tags) shows on the very next load; the cached copy only offline
+  // pages (index.html): a stored copy is shown straight away, no network at
+  // all, while the reader moves around (library <-> book). The network is
+  // asked only on a fresh start: the app / tab opened anew (no window of
+  // this site open yet) or a pull to refresh ({type:'refresh'} just before
+  // the reload). Then: network first, a deploy (new ?v= in the script tags)
+  // shows at once, and the manifest is checked too (precache).
   if (req.mode === 'navigate') {
-    // only the browser's own offline flag skips it: this request is the probe
-    if (self.navigator.onLine === false) {
-      const old = await cache.match(req, { ignoreSearch: true });
-      if (old) return old;
+    const old = await cache.match(req, { ignoreSearch: true });
+    if (old) {
+      const wins = await self.clients.matchAll({ type: 'window' });
+      const fresh = refreshNext || wins.length === 0;
+      refreshNext = false;
+      if (!fresh || self.navigator.onLine === false) return old;
     }
+    netCheck = true;
     // a slow network (mobile data, weak Wi-Fi) must not hold the page up:
     // with a stored copy, wait at most NAV_WAIT_MS, then show the copy and
     // let the network answer refresh it for the next load
-    const old = await cache.match(req, { ignoreSearch: true });
     const live = net(req).then(store);
     if (!old) return live;
     const first = await Promise.race([

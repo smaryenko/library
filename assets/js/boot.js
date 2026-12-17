@@ -70,6 +70,19 @@
         '<path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" ' +
         'stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
         '<span class="label">Library</span>';
+      // came here from the library: go BACK to it, so the browser can show
+      // the page it kept (back/forward cache) instead of building the shelf again
+      a.addEventListener('click', function (e) {
+        try {
+          var ref = document.referrer && new URL(document.referrer);
+          var shelf = new URL(a.href);
+          var path = function (u) { return u.pathname.replace(/index\.html$/, ''); };
+          if (ref && ref.origin === location.origin && path(ref) === path(shelf) && history.length > 1) {
+            e.preventDefault();
+            history.back();
+          }
+        } catch (err) { /* plain link */ }
+      });
       body.insertBefore(a, first);
     }
     if (!document.getElementById('stage')) {

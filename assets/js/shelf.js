@@ -395,7 +395,7 @@
     }, true);
     window.addEventListener('pointerup', e => {
       if (!start || e.pointerId !== start.id) return;
-      if (ready) { indicator().classList.add('is-loading'); location.reload(); return; }
+      if (ready) { indicator().classList.add('is-loading'); swRefresh().then(() => location.reload()); return; }
       reset();
     }, true);
     window.addEventListener('pointercancel', reset, true);
@@ -661,7 +661,40 @@
     if (document.readyState === 'complete') go(); else window.addEventListener('load', go);
   }
 
+  // The page height from the real window (--app-h, read by shelf.css). After
+  // a reload in the Android home-screen app, 100dvh was taller than the
+  // screen for a while, so the buttons pinned to the bottom sat under the
+  // system bar. Measured now, again once loaded, and on every resize.
+  // Pull to refresh: tell sw.js the reload should check the network (moving
+  // between pages otherwise never does when everything is saved)
+  function swRefresh() {
+    return new Promise(done => {
+      const c = navigator.serviceWorker && navigator.serviceWorker.controller;
+      if (!c || !window.MessageChannel) { done(); return; }
+      const ch = new MessageChannel();
+      ch.port1.onmessage = () => done();
+      c.postMessage({ type: 'refresh' }, [ch.port2]);
+      setTimeout(done, 400);
+    });
+  }
+
+  function trackHeight() {
+    const set = () => {
+      const h = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
+      if (h) document.documentElement.style.setProperty('--app-h', Math.round(h) + 'px');
+    };
+    set();
+    window.addEventListener('resize', set);
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', set);
+    window.addEventListener('load', () => { set(); setTimeout(set, 300); setTimeout(set, 1000); });
+    window.addEventListener('pageshow', set);
+    // a reload must not come back scrolled down
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    window.scrollTo(0, 0);
+  }
+
   function start() {
+    trackHeight();
     const root = document.getElementById('shelf');
     if (root) mountShelf(root);
     wirePullToRefresh();
