@@ -551,6 +551,9 @@
       const book = document.querySelector('.book');
       const ov = document.querySelector('.obj-overlay');
       if (!cap || !book || !ov) return;
+      // the engine then leaves the book where it is on every page (it used to
+      // centre book + caption together here, so the finale moved the book up)
+      cap.setAttribute('data-own-place', '');
       const b = book.getBoundingClientRect(), o = ov.getBoundingClientRect();
       cap.style.width = `${Math.min(window.innerWidth * 0.92, b.width * 0.9).toFixed(0)}px`;
       cap.style.top = `${(textTop(b.bottom + 10, cap.offsetHeight, cap.offsetWidth) - o.top).toFixed(1)}px`;

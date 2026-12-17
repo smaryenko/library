@@ -239,6 +239,7 @@
     // after this page's slots are laid out, re-centre (a caption changes the height)
     requestAnimationFrame(() => requestAnimationFrame(centreStage));
     activeObjects.length = 0;
+    lastFromPre = false;   // set again by takePrerender when the picture is reused
     // the picture being left: measured now, parked after the new page is up
     leftBehind = measureLeaving();
     if (sceneHost) sceneHost.remove();   // keep the live scene; never destroy it
@@ -672,8 +673,10 @@
     // between the top of the screen and the bottom nav bar (phone landscape:
     // the nav is a side column, so the full height).
     stage.style.top = '0px';
+    // a caption a book moves itself (data-own-place, e.g. daynight's finale
+    // caption under the book) doesn't count: it must not shift the book
     const rects = [bookEl, bookEl.querySelector('.cover'),
-      ...stage.querySelectorAll('.obj-slot.is-caption .text-block')]
+      ...stage.querySelectorAll('.obj-slot.is-caption:not([data-own-place]) .text-block')]
       .filter(Boolean).map(el => el.getBoundingClientRect()).filter(r => r.height > 0);
     if (!rects.length) return;
     const top = Math.min(...rects.map(r => r.top));
@@ -799,7 +802,9 @@
     prevPre = { page: s.page, host, obj: s.obj, key: prerenderKey() };
   }
 
+  let lastFromPre = false;   // the page just rendered reused a prerendered picture (popIn)
   function takePrerender(page) {
+    lastFromPre = false;
     cancelPrerenderWork();
     const key = prerenderKey();
     let pre = null;
@@ -812,6 +817,7 @@
     });
     prerender = prevPre = null;
     if (!pre) return null;
+    lastFromPre = true;
     pre.host.removeAttribute('style');
     pre.host.removeAttribute('data-parked-prev');
     pre.host.className = 'obj-host is-tappable';
@@ -910,17 +916,26 @@
 
   // --- the three-step content swap --------------------------------------
   function popIn() {
+    // the earlier turn's clean-up timer must not cut THIS pop short: it
+    // removed pop-run part-way, so the picture jumped and seemed to animate twice
+    clearTimeout(popTimer);
+    // a picture that was prerendered is already drawn at its place: it just
+    // appears (no grow-in), so the turn shows the ready page at once
+    const instant = lastFromPre;
     [spreadEl, overlayEl].forEach(el => {
-      el.classList.remove('dissolve');
+      el.classList.remove('dissolve', 'pop', 'pop-run');
+      if (instant) return;
       el.classList.add('pop');
       void el.offsetWidth;            // retrigger the CSS pop animation
       el.classList.add('pop-run');
     });
-    setTimeout(() => {
+    if (instant) return;
+    popTimer = setTimeout(() => {
       spreadEl.classList.remove('pop', 'pop-run');
       overlayEl.classList.remove('pop', 'pop-run');
     }, 380);
   }
+  let popTimer = 0;
 
   function dissolveOut() {
     spreadEl.classList.add('dissolve');
