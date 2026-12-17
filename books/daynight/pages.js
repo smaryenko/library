@@ -25,6 +25,9 @@
   // one pops in (storybook.js BOOK_TURN = 'fade'). The two-layer swap
   // (BOOK_SWAP = 'layers') is no longer used by this book.
   window.BOOK_TURN = 'fade';
+  // no prerendered next page (a second full scene in memory ran phones out
+  // of memory); each page is built when it is turned to
+  window.BOOK_PRERENDER = false;
   const P = (i, place, night, day, extra) => {
     const cfg = Object.assign({ page: i, place }, extra || {});
     return { night, day, ground: () => groundDayNight(cfg), build: () => buildDayNight(cfg) };

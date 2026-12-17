@@ -244,7 +244,8 @@
     const svg = host.querySelector('.layer svg[data-dn-page]');
     const page = svg && (window.BOOK_PAGES || [])[Number(svg.getAttribute('data-dn-page'))];
     const ground = placeGround(page);
-    if (svg) prepareGrounds(Number(svg.getAttribute('data-dn-page')));
+    // no meadow is built / parked ahead either (memory): the three background
+    // pictures are cached at load, so a ground is quick to make on the turn
     // clip the new ground right away (before the leaf copies it), so the
     // turning page never shows the other half's meadow
     if (ground) { const gw = ground.offsetWidth; reveal(ground.querySelector('.dn-g-night'), 'n', shared, gw); reveal(ground.querySelector('.dn-g-day'), 'd', shared, gw); }
