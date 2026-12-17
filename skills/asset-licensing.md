@@ -35,13 +35,13 @@ credited there; everything else in the repo stays original vector.
 The trains book is built from real colour photos (Wikimedia Commons) turned
 into cut-outs (`skills/photo-cutout-books.md`). The owner explicitly chose to
 ship them **without credits**; that decision applies to this book only. Edited
-photos (e.g. `img/clock.jpg` with its hands painted out) count as the same
+photos (e.g. `img/clock.webp` with its hands painted out) count as the same
 source. Its `train.mp3` comes from the owner's own reference files.
 
 ## Documented exception: photo books (`books/cars`, `books/aircraft`, `books/ships`, `books/motorcycles`, `books/beach`)
 Same technique as trains, built from the owner's own reference photos
 (`.kiro/reference/cars|aircraft|ships|motorcycles|beach|updates/`, sources
-not recorded), cropped and scaled into `img/*.jpg`. The owner chose to ship
+not recorded), cropped and scaled into `img/*.webp` (1000×667). The owner chose to ship
 them **without credits** (pushed on the owner's request); this applies to
 these five books only. A watermarked reference (`speedboat`) was left out;
 the `adventure` motorcycle photo had a corner watermark that is cropped away.

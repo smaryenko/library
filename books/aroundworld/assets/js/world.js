@@ -102,10 +102,10 @@ const artReady = key => (window.GLOBE_ART || {})[key];
 const groundReady = key => (window.GLOBE_GROUND || {})[key];
 function loadPlace(pl) {
   return Promise.all([
-    artReady(pl.art) || loadScript(`assets/art/${pl.art}.js?v=1`),
-    groundReady(pl.ground) || loadScript(`assets/art/ground-${pl.ground}.js?v=1`),
-    artReady('nature') || loadScript('assets/art/nature.js?v=1'),
-    artReady('people') || loadScript('assets/art/people.js?v=1')
+    artReady(pl.art) || loadScript(`assets/art/${pl.art}.js?v=2`),
+    groundReady(pl.ground) || loadScript(`assets/art/ground-${pl.ground}.js?v=2`),
+    artReady('nature') || loadScript('assets/art/nature.js?v=2'),
+    artReady('people') || loadScript('assets/art/people.js?v=2')
   ]);
 }
 const texCache = new Map();          // data URI -> Promise<THREE.Texture>

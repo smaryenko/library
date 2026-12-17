@@ -3,7 +3,7 @@
 // tap read it panel by panel; after the whole page the next press turns it.
 (function () {
   'use strict';
-  window.BOOK_PRERENDER = false;   // the comic layer mounts on the shown page only
+  // prerender ON: comic.js builds the next page hidden and shows it at the turn
   window.BOOK_PAGES = [
     { title: 'The ball goes to the Moon', body: 'One sunny morning the cat bats her red ball so hard that it flies all the way to the Moon. She has an idea.' },
     { title: 'Let\u2019s build a rocket', body: 'Her friends come to help: the mouse draws a plan, the dog brings a big box, the bird paints stars. Ready!' },

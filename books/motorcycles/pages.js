@@ -3,7 +3,7 @@
 // 25 real photos turned into pop-up cut-outs (same style as books/trains and
 // books/cars), in parts: Everyday rides; Big road bikes; Helpers; Racing;
 // Three wheels; Pedals, plugs and big tyres.
-// Each page: img/<img>.jpg, its hand-traced cut polygon (assets/js/cuts.js)
+// Each page: img/<img>.webp, its hand-traced cut polygon (assets/js/cuts.js)
 // and a tap animation kind (assets/js/photo-vehicles.js: drive, siren, dig, …);
 // dir = which way it faces (1 right, -1 left).
 (function () {

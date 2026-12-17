@@ -1200,6 +1200,9 @@ window.MINIGAME = Object.assign(API, {
   flags,
   state: () => S,
   current: () => ({ index: curIndex(), id: pageId(curIndex()) }),
+  // the page index a forward turn from page i leads to (-1: none / not picked yet);
+  // storybook.js prerenders that page when a book points BOOK_NEXT_INDEX here
+  nextOf: i => nextOf(i),
   // for 'find' tasks (and any task the book's own picture decides)
   solve: id => { if (live && (!id || live.id === id)) live.api.solve(); },
   miss: id => { if (live && (!id || live.id === id) && !S.solved[live.id]) live.api.miss(); }

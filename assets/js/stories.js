@@ -415,7 +415,7 @@ window.STORIES = [
     category: 'non-fiction',
     title: 'Working Machines',
     blurb: 'Diggers, loaders, cranes and forklifts: tap each real machine to put it to work!',
-    cover: 'books/machines/img/excavator.jpg',
+    cover: 'books/machines/img/excavator.webp',
     favicon: 'books/machines/favicon.svg',
     url: 'books/machines/',
     accent: '#f2b51c',

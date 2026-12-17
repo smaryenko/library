@@ -30,7 +30,7 @@
   //        tracks: [buildAnim tracks] }
   function buildTrain(cfg) {
     const uid = 'tr' + (++seq);
-    const href = 'img/' + cfg.img + '.jpg';
+    const href = 'img/' + cfg.img + '.webp';
     const image = `<image href="${href}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="none"/>`;
     const order = ['tr-body', 'tr-near', 'tr-front', 'tr-top'];
     const cutNames = order.filter(n => cfg.cuts[n]);

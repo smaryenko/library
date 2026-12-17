@@ -14,7 +14,10 @@
 //   URL with a query (?v=N cache-busters): cache first, these never change.
 //     A new ?v= misses, comes from the network and replaces the old entry;
 //     offline, the old version (same path, any query) is served instead.
-//   Page navigations (index.html): network first, cache only when offline.
+//   Page navigations (index.html): network first, but with a stored copy the
+//     network gets NAV_WAIT_MS; slower, the copy shows and is refreshed.
+// Page loads skip the per-file checks when the manifest is unchanged and the
+// stored summary (SUMMARY) says everything asked for is saved.
 //   Other URLs without a query (photos): cache first, refreshed in the
 //     background, so an update shows on the next visit.
 //
@@ -38,6 +41,12 @@ const SKIP = /\/og\.(png|svg)$|\.mp3$/i;
 // network once (network-first), which is what notices it's back.
 let netDownUntil = 0;
 const DOWN_MS = 15000;
+const NAV_WAIT_MS = 1200;   // page loads: longest wait for the network when a copy is stored
+// The last status, stored next to the files (SUMMARY) with a stamp of the
+// manifest it was computed for, so a page load doesn't re-check every file.
+// It is dropped whenever this worker stores a manifest file; the shelf's
+// "Save all" removes it too (it deletes every key not in the manifest).
+const SUMMARY = SCOPE + 'offline-summary.json';
 const online = () => self.navigator.onLine !== false && Date.now() >= netDownUntil;
 async function net(req, init) {
   try {
@@ -109,9 +118,41 @@ async function knownHashes() {
   return hashes;
 }
 
-async function status() {
-  const m = await storedManifest();
+// a short fingerprint of the manifest's file list + hashes
+function stampOf(m) {
+  const s = JSON.stringify([m.shell, m.books, m.hashes]);
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = (h * 33 + s.charCodeAt(i)) | 0;
+  return s.length + ':' + (h >>> 0).toString(36);
+}
+
+async function storedSummary(m) {
+  try {
+    const r = await caches.match(SUMMARY);
+    const d = r && await r.json();
+    return d && d.stamp === stampOf(m) ? d.status : null;
+  } catch (err) { return null; }
+}
+
+async function dropSummary(cache) {
+  await (cache || await caches.open(CACHE)).delete(SUMMARY);
+}
+
+// stored summary when it was made for this manifest, else a full check
+async function status(m) {
+  m = m || await storedManifest();
   if (!m) return null;
+  const known = await storedSummary(m);
+  if (known) return known;
+  const s = await computeStatus(m);
+  try {
+    await (await caches.open(CACHE)).put(SUMMARY, new Response(JSON.stringify({ stamp: stampOf(m), status: s }),
+      { headers: { 'content-type': 'application/json' } }));
+  } catch (err) { /* quota: just recheck next time */ }
+  return s;
+}
+
+async function computeStatus(m) {
   const cache = await caches.open(CACHE);
   const all = [...new Set((m.shell || []).concat(...Object.values(m.books || {})))];
   // each file checked once: cached AND the same content as the manifest
@@ -150,6 +191,14 @@ function precache(books, onProgress) {
     const m = await manifest();
     if (!m) return;
     const ids = books === 'all' ? Object.keys(m.books || {}) : (books || []);
+    // nothing changed since the last run and these are all saved: no
+    // per-file checks at all (the usual page load)
+    const known = await storedSummary(m);
+    if (known && known.shell && ids.every(id => known.books[id])) {
+      if (onProgress) await onProgress(0, 0);
+      return;
+    }
+    await dropSummary();
     const list = [...new Set((m.shell || []).concat(...ids.map(id => (m.books || {})[id] || [])))];
     await fill(list, onProgress, m);
   });
@@ -170,10 +219,9 @@ async function fresh(cache, p, m) {
 
 async function fill(paths, onProgress, m) {
   const cache = await caches.open(CACHE);
-  const todo = [];
-  for (const p of paths) {
-    if (!(await fresh(cache, p, m))) todo.push(new URL(p, SCOPE).href);
-  }
+  // all checks at once (one by one took seconds on phones)
+  const ok = await Promise.all(paths.map(p => fresh(cache, p, m)));
+  const todo = paths.filter((p, i) => !ok[i]).map(p => new URL(p, SCOPE).href);
   // a few at a time: keeps the connection free for what the reader is doing
   let done = 0;
   if (onProgress) await onProgress(0, todo.length);
@@ -228,6 +276,8 @@ async function serve(req, url, e) {
     if (r.ok && r.type === 'basic') {
       await cache.put(req, await clean(r.clone()));
       if (url.search) await dropOthers(cache, req);
+      // a manifest file stored: the saved / missing summary may be out of date
+      if ((await knownHashes())[url.pathname.slice(new URL(SCOPE).pathname.length)]) await dropSummary(cache);
     }
     return r;
   };
@@ -257,13 +307,19 @@ async function serve(req, url, e) {
       const old = await cache.match(req, { ignoreSearch: true });
       if (old) return old;
     }
-    try {
-      return await store(await net(req));
-    } catch (err) {
-      const old = await cache.match(req, { ignoreSearch: true });
-      if (old) return old;
-      throw err;
-    }
+    // a slow network (mobile data, weak Wi-Fi) must not hold the page up:
+    // with a stored copy, wait at most NAV_WAIT_MS, then show the copy and
+    // let the network answer refresh it for the next load
+    const old = await cache.match(req, { ignoreSearch: true });
+    const live = net(req).then(store);
+    if (!old) return live;
+    const first = await Promise.race([
+      live.catch(() => null),
+      new Promise(res => setTimeout(res, NAV_WAIT_MS, null))
+    ]);
+    if (first) return first;
+    e.waitUntil(live.catch(() => {}));
+    return old;
   }
 
   const hit = await cache.match(req);

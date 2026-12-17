@@ -4,7 +4,7 @@
 // assets/js/photocut.js (same look as books/trains).
 //
 //   VEH.page({ img, cut, kind, dir, lights })
-//     img    img/<img>.jpg (1200×800, drawn into the 1500×1000 viewBox)
+//     img    img/<img>.webp (1000×667, drawn into the 1500×1000 viewBox)
 //     cut    polygon in viewBox units (1500×1000)
 //     kind   drive | siren | dig | fly | hover | launch | sail | speed | still
 //     dir    1 = faces right, -1 = faces left, 0 = towards us / no heading

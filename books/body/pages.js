@@ -9,7 +9,7 @@
 // side: 'out' = a tag about the outside, 'in' = about the inside, 'any' = always.
 (function () {
   'use strict';
-  window.BOOK_PRERENDER = false;   // the layer mounts on the shown page only
+  // prerender ON: page.js builds the next page's layer hidden and shows it at the turn
   const T = (label, x, y, side, fact, at) => ({ label, x, y, side, fact, at });   // at: 'l' | 'r' pins the tag to one side
   const PAGES = [
     {

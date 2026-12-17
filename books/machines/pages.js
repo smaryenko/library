@@ -1,7 +1,7 @@
 // WORKING MACHINES: the page roster.
 //
 // 12 real photos turned into pop-up cut-outs (same style as books/cars, whose
-// working machines moved here). Each page: img/<img>.jpg, its cut polygon
+// working machines moved here). Each page: img/<img>.webp, its cut polygon
 // (assets/js/cuts.js) and a tap animation kind (assets/js/photo-vehicles.js);
 // dir = which way it faces (1 right, -1 left).
 (function () {

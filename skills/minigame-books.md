@@ -23,7 +23,7 @@ book's files, `pages.js`, `boot.js` last.
 - `next`: page id or `flags => pageId` (branching books).
 - `ending: 'key'`: shows "Endings found n / N" (stars on one line) + Start over.
 - `title` / `body` may be getters reading `MINIGAME.flags()`; such books set
-  `window.BOOK_PRERENDER = false`.
+  `BOOK_NEXT_INDEX = i => MINIGAME.nextOf(i)` and `BOOK_PRERENDER_KEY = () => JSON.stringify(MINIGAME.flags())` (toyshop), so the prerender follows the story and is rebuilt after a choice.
 
 Book globals: `MINIGAME_CAPTION` (see Layout), `BOOK_RUN_LENGTH` (counter
 length for branching), `BOOK_ENDINGS_TOTAL`.

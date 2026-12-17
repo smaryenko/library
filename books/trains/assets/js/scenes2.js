@@ -145,7 +145,7 @@
   });
 
   // intro — a real station clock (Wellington). The photo's own hands were
-  // painted out of img/clock.jpg; matching hands are drawn back on top as
+  // painted out of img/clock.webp; matching hands are drawn back on top as
   // their own layers at the photo's time (about 4:26). Tap: each hand spins
   // on its own, slowly, at its own speed.
   const HUB = '738px 488px';

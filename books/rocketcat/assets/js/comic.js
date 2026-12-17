@@ -675,19 +675,23 @@ function freeBox() {
   }
   return { top, left, right, bottom };
 }
-function mount(ph) {
+// warm: the engine's prerender of the NEXT page parked its placeholder; the page
+// is drawn and laid out now but kept invisible (no body.cm-up) until show()
+function mount(ph, warm) {
   const host = ph.closest('.obj-host'), pageIndex = +ph.getAttribute('data-comic');
   const pg = PAGES[pageIndex], u = 'cm' + (++seq);
   const live = document.createElement('div');
   live.className = 'cm-live'; live.tabIndex = 0;
   live.setAttribute('role', 'img');
   live.setAttribute('aria-label', (pg.alt || 'A comic page.') + ' Tap or press Space to read it panel by panel.');
+  if (warm) { live.style.visibility = 'hidden'; live.setAttribute('aria-hidden', 'true'); live.tabIndex = -1; }
   document.body.appendChild(live);
-  document.body.classList.add('cm-up');
+  if (!warm) document.body.classList.add('cm-up');
   // the page's shadow: a plain box-shadow on a div behind the page (a filter: drop-shadow on the
   // page itself was re-filtered at every animation frame, very slow on iPads)
   const shade = document.createElement('div');
   shade.className = 'cm-shade';
+  if (warm) shade.style.visibility = 'hidden';
   document.body.appendChild(shade);
   let name = '', svg = null, panels = [], frames = null, size = null, step = -1, read = false, vb = [0, 0, 1, 1], raf = 0, anim = null, goal = null;
   const place = () => { const f = freeBox(); Object.assign(live.style, { top: f.top + 'px', left: f.left + 'px', right: f.right + 'px', bottom: f.bottom + 'px' }); };
@@ -790,7 +794,15 @@ function mount(ph) {
   window.addEventListener('picture-activate', onActivate);
   window.addEventListener('resize', render);
   render();
-  return { ph, destroy() {
+  function show() {
+    document.body.classList.add('cm-up');
+    live.style.visibility = shade.style.visibility = '';
+    live.removeAttribute('aria-hidden');
+    live.tabIndex = 0;
+    render();   // the free box can differ once the book is hidden (cm-up)
+  }
+  if (!warm) show();
+  return { ph, show, destroy() {
     cancelAnimationFrame(raf); if (anim) anim.cancel(); if (shadeAnim) shadeAnim.cancel();
     window.removeEventListener('picture-activate', onActivate); window.removeEventListener('resize', render);
     live.remove(); shade.remove();
@@ -805,13 +817,20 @@ function mount(ph) {
 const LOST_MS = 700;
 let lostTimer = 0;
 const later = fn => requestAnimationFrame(() => requestAnimationFrame(fn));
+let warm = null;   // the hidden page for the engine's parked next page
 new MutationObserver(() => {
-  const ph = [...document.querySelectorAll('.obj-host .layer > svg[data-comic]')].find(s => !s.closest('.obj-prerender'));
+  const all = [...document.querySelectorAll('.obj-host .layer > svg[data-comic]')];
+  const ph = all.find(s => !s.closest('.obj-prerender'));
+  const parked = all.find(s => s.closest('.obj-prerender') && !s.closest('[data-parked-prev]'));   // the engine's next page, not the one just left
+  // the parked copy was dropped (another page was chosen) or replaced
+  if (warm && warm.ph !== ph && warm.ph !== parked) { warm.destroy(); warm = null; }
+  if (parked && !warm) warm = mount(parked, true);
   if (cur && ph === cur.ph) { clearTimeout(lostTimer); lostTimer = 0; return; }
   if (ph) {
     clearTimeout(lostTimer); lostTimer = 0;
     const old = cur;
-    cur = mount(ph);
+    if (warm && warm.ph === ph) { cur = warm; warm = null; cur.show(); }
+    else cur = mount(ph);
     if (old) later(() => old.destroy());
     return;
   }

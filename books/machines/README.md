@@ -8,7 +8,7 @@ farm. The last page asks "what job will you do?".
 books/machines/
   index.html            entry page
   pages.js              the roster: title, body, image, animation kind, facing
-  img/*.jpg             1200x800 photos (drawn into the 1500x1000 viewBox)
+  img/*.webp              1000×667 photos (drawn into the 1500x1000 viewBox)
   assets/js/cuts.js     GENERATED cut polygons, one per photo (viewBox units)
   assets/js/backdrop.js the scene behind the book (mountMachines, copy of cars)
   favicon.svg, apple-touch-icon.png (copied from cars for now)

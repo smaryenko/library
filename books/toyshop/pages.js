@@ -48,7 +48,10 @@
       ending: `${c}-${w}-${h}-${k}`, body: endingBody(c, w, h, k) });
   }))));
 
-  window.BOOK_PRERENDER = false;     // titles, text and pictures follow the choices
+  // pictures follow the choices: prerender the page the story actually goes to
+  // next, and drop the parked copy if a pick changed the flags it was built with
+  window.BOOK_NEXT_INDEX = i => window.MINIGAME.nextOf(i);
+  window.BOOK_PRERENDER_KEY = () => JSON.stringify(window.MINIGAME.flags());
   window.BOOK_RUN_LENGTH = 15;       // pages in one run (16 with a detour)
   window.BOOK_ENDINGS_TOTAL = endings.length;   // 16
 

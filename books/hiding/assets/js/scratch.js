@@ -97,16 +97,45 @@ function noiseImage(VW, VH) {
 }
 
 let seq = 0;
-async function mount(ph) {
+// mount(ph, warm): warm = the engine's parked next page (inside .obj-prerender). The layer is
+// built, its pictures loaded and decoded, but kept visibility:hidden + aria-hidden, with no
+// text / title writes, no input, no picture-activate listener. show() (at the turn) does those.
+// Returns { ph, show(), destroy() } (null if this host already has a layer).
+function mount(ph, warm) {
   const host = ph.closest('.obj-host');
-  if (!host || host.__sc) return;
+  if (!host || host.__sc) return null;
   host.__sc = true;
   const key = ph.getAttribute('data-scratch');
   const page = (window.BOOK_PAGES || []).find(p => p.key === key) || {};
-  setText(page.intro || '');
-  setTitle(page.title || '');
+  let shown = false, dead = false, live = null, onShow = null;
+  const handle = {
+    ph,
+    show() {
+      if (shown || dead) return;
+      shown = true;
+      setText(page.intro || '');
+      setTitle(page.title || '');
+      if (onShow) onShow();     // else build() calls it once the art is in
+    },
+    destroy() {
+      dead = true;
+      if (live) live.remove();   // kept as a reference: its isConnected checks stop rAF / listeners
+      host.__sc = false;
+    }
+  };
+  if (!warm) handle.show();
+  build();
+  return handle;
+
+async function build() {
   const art = await loadArt(key);
-  if (!art || !host.isConnected) return;
+  if (!art || dead || !host.isConnected) return;
+  // load + decode both pictures now (the warm copy is ready before the turn)
+  await Promise.all([art.after, art.before].map(src => {
+    const im = new Image(); im.src = src;
+    return im.decode ? im.decode().catch(() => {}) : Promise.resolve();
+  }));
+  if (dead || !host.isConnected) return;
   const u = 'sc' + (++seq);
   const VW = art.w, VH = art.h, k = VW / 1000;
   const brush = BRUSH * k, cells = art.cells, cell = art.cell;
@@ -119,9 +148,10 @@ async function mount(ph) {
   // plain average of the cells can miss (a tail or a fan pulls it out onto the grass)
   if (art.hint) { mx = art.hint[0]; my = art.hint[1]; }
 
-  const live = document.createElement('div');
+  live = document.createElement('div');
   live.className = 'sc-live';
   live.tabIndex = 0;
+  if (!shown) { live.style.visibility = 'hidden'; live.setAttribute('aria-hidden', 'true'); live.tabIndex = -1; }
   live.setAttribute('role', 'application');
   live.setAttribute('aria-label', (page.alt || 'An animal') + '. Drag your finger over it to scratch the paint off and see who is hiding underneath. Press Enter to scratch it for you; once it is found, a tap shows the first animal again and Enter turns the page.');
   // Speed (iPad): the ragged edge's noise is a ready-made image (feImage), not a live
@@ -253,7 +283,7 @@ async function mount(ph) {
   const turnOn = () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
   live.addEventListener('pointerdown', e => {
     stop(e);
-    if (e.button > 0 || autoRun) return;
+    if (!shown || e.button > 0 || autoRun) return;
     start = { x: e.clientX, y: e.clientY, after: revealed };
     if (revealed) return;
     down = e.pointerId;
@@ -294,6 +324,7 @@ async function mount(ph) {
     })(t0);
   }
   live.addEventListener('keydown', e => {
+    if (!shown) return;
     if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') { e.preventDefault(); stop(e); if (!e.repeat) { if (revealed && !autoRun) turnOn(); else auto(); } }
   });
   // Space / Enter from the engine: scratch it for the child; once revealed, the next one turns on
@@ -303,16 +334,34 @@ async function mount(ph) {
     e.preventDefault();
     if (revealed && !autoRun) turnOn(); else auto();
   };
-  window.addEventListener('picture-activate', onAct);
-  // preload the next animal while this one is scratched
-  const pages = window.BOOK_PAGES || [], i = pages.findIndex(p => p.key === key);
-  if (i >= 0 && pages[i + 1] && pages[i + 1].key) loadArt(pages[i + 1].key);
+  // everything that touches the shown page waits for show() (at once if not warm)
+  onShow = () => {
+    onShow = null;
+    if (dead || !live || !live.isConnected) return;
+    live.style.visibility = '';
+    live.removeAttribute('aria-hidden');
+    live.tabIndex = 0;
+    window.addEventListener('picture-activate', onAct);
+    // preload the next animal while this one is scratched
+    const pages = window.BOOK_PAGES || [], i = pages.findIndex(p => p.key === key);
+    if (i >= 0 && pages[i + 1] && pages[i + 1].key) loadArt(pages[i + 1].key);
+  };
+  if (shown) onShow();
+}
 }
 
+let warm = null;
+
 new MutationObserver(() => {
-  document.querySelectorAll('.obj-host .layer > svg[data-scratch]').forEach(ph => {
-    if (!ph.closest('.obj-prerender')) mount(ph);
-  });
+  const all = [...document.querySelectorAll('.obj-host .layer > svg[data-scratch]')];
+  const ph = all.find(s => !s.closest('.obj-prerender'));
+  const parked = all.find(s => s.closest('.obj-prerender') && !s.closest('[data-parked-prev]'));   // the engine's next page, not the one just left
+  if (warm && warm.ph !== ph && warm.ph !== parked) { warm.destroy(); warm = null; }
+  if (ph) {
+    if (warm && warm.ph === ph) { const w = warm; warm = null; w.show(); }
+    else mount(ph);   // no-op if this host already has its layer
+  }
+  if (parked && !warm) warm = mount(parked, true);
   // the text page may be laid out again (resize): keep the current sentence
   if (textHtml !== null) document.querySelectorAll('[data-scratch-text]').forEach(el => {
     if (!el.closest('.obj-prerender') && el.innerHTML !== textHtml) el.innerHTML = textHtml;

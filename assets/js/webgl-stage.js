@@ -72,6 +72,10 @@ function detectTier() {
   return tier;
 }
 const TIER = THREE ? detectTier() : -1;
+// phones (touch, small screen): start lighter instead of waiting for the slow-frame
+// check to step down: pixel ratio at most 1.5, no antialias, cheaper shadow filtering
+const PHONE = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 820;
+const DPR_MAX = TIER ? (PHONE ? 1.5 : 2) : 1;
 let envTex = null;
 function env(renderer) {
   if (!envTex) {
@@ -110,7 +114,7 @@ function resizeSoon() { requestAnimationFrame(resize); [350, 900].forEach(ms => 
 function resize() {
   if (!renderer || !world) return;
   const w = wrap.clientWidth || innerWidth, h = wrap.clientHeight || innerHeight;
-  renderer.setPixelRatio(Math.max(0.5, Math.min(devicePixelRatio || 1, TIER ? 2 : 1) * quality));
+  renderer.setPixelRatio(Math.max(0.5, Math.min(devicePixelRatio || 1, DPR_MAX) * quality));
   renderer.setSize(w, h, false);
   // the caption sits at the bottom (CSS above): frame the scene above it.
   // The CSS alone can't move it (the slot sits in the book's transformed
@@ -160,10 +164,10 @@ function open(svg) {
   holder = svg;
   if (TIER < 0) return;
   if (!renderer) {
-    renderer = new THREE.WebGLRenderer({ antialias: TIER > 0, alpha: false, powerPreference: 'high-performance' });
+    renderer = new THREE.WebGLRenderer({ antialias: TIER > 0 && !PHONE, alpha: false, powerPreference: 'high-performance' });
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.shadowMap.enabled = TIER > 0;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = PHONE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
     renderer.domElement.setAttribute('role', 'img');
     wrap = document.createElement('div');
     wrap.className = 'popup3d-wrap';

@@ -314,8 +314,21 @@ function mount(ph) {
   const mark = (add, ...cls) => [clueEl, rings].forEach(n => n && n.classList[add ? 'add' : 'remove'](...cls));
   // found: the ticket comes up out of the pile (just under the rings)
   const lift = () => { if (clueEl && rings) { clueEl.previousSibling && rings.before(clueEl.previousSibling); rings.before(clueEl); } };
+  // warm (the engine's hidden next-page prerender): the heavy table is built
+  // and laid out but stays invisible and inert (no focus, no input, no rAF,
+  // no MINIGAME reads); start() runs once the host reaches the visible slot.
+  // A dropped warm copy is simply removed with its host (nothing was started).
+  const warm = !!ph.closest('.obj-prerender');
+  if (warm) { live.style.visibility = 'hidden'; live.setAttribute('aria-hidden', 'true'); live.tabIndex = -1; }
   host.appendChild(live);
+  host.__dtStart = () => {
+    host.__dtStart = null;
+    live.style.visibility = ''; live.removeAttribute('aria-hidden'); live.tabIndex = 0;
+    start();
+  };
+  if (!warm) host.__dtStart();
 
+  function start() {
   // solved before: the clue is shown found at once (lifted, green circle);
   // the layout itself is still new on every load
   if (window.MINIGAME && window.MINIGAME.isSolved && window.MINIGAME.isSolved(pid)) { lift(); mark(true, 'is-found', 'is-done'); }
@@ -344,7 +357,8 @@ function mount(ph) {
   }
   function frame(now) {
     raf = 0;
-    if (!live.isConnected) return;
+    // gone, or parked by the engine as the page just left: no frames
+    if (!live.isConnected || live.closest('.obj-prerender')) return;
     const dt = Math.min((now - last) / 1000, 1 / 30); last = now;
     for (let k = 0; k < 4; k++) {
       stepS(sx, SPRING_K, DAMP, dt / 4); stepS(sy, SPRING_K, DAMP, dt / 4);
@@ -433,11 +447,18 @@ function mount(ph) {
   });
 
   draw();
+  }   // start()
 }
 
+// shown placeholders mount live (or start their warm copy); parked ones in the
+// engine's hidden .obj-prerender box are built warm. Each mount gets its own
+// uid (dt<n>), so a warm and a shown table never share ids.
 new MutationObserver(() => {
   document.querySelectorAll('.obj-host .layer > svg[data-detective]').forEach(ph => {
-    if (!ph.closest('.obj-prerender')) mount(ph);
+    const host = ph.closest('.obj-host');
+    if (!host) return;
+    if (!host.__dt) mount(ph);
+    else if (host.__dtStart && !ph.closest('.obj-prerender')) host.__dtStart();
   });
 }).observe(document.documentElement, { childList: true, subtree: true });
 

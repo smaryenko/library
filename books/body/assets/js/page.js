@@ -11,7 +11,7 @@
 (function () {
   'use strict';
   if (typeof document === 'undefined') return;
-  const IMG_V = 5;                                  // bump when books/body/img changes
+  const IMG_V = 6;                                  // bump when books/body/img changes
   const img = name => `img/${name}.webp?v=${IMG_V}`;
   const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const upright = () => innerWidth < 820 && innerHeight > innerWidth;
@@ -91,7 +91,10 @@
     return { F, el, outWrap: el.querySelector('.bd-outwrap'), inEl: el.querySelector('.bd-in'), fx: [...el.querySelectorAll('svg.bd-fx')], tags, lines, aspect: A.w / A.h, frac: 1 };
   }
 
-  function mount(ph) {
+  // warm: the engine's prerender of the NEXT page parked its placeholder; the
+  // whole layer is built, laid out and its pictures decoded now, but kept
+  // invisible (visibility:hidden, no body.bd-up) until show() at the turn
+  function mount(ph, warm) {
     const host = ph.closest('.obj-host'), pi = +ph.getAttribute('data-body');
     const pg = window.BODY_PAGES[pi], u = 'bd' + (++seq);
     const live = document.createElement('div');
@@ -108,8 +111,9 @@
     const capText = () => { cap.innerHTML = '<h2 class="bd-cap-title"></h2><p class="bd-cap-body"></p>'; cap.firstChild.textContent = pg.title; cap.lastChild.textContent = pg.body; };
     capText();
     live.append(row, cap);
+    if (warm) { live.style.visibility = 'hidden'; live.setAttribute('aria-hidden', 'true'); }
     document.body.appendChild(live);
-    document.body.classList.add('bd-up');
+    if (!warm) document.body.classList.add('bd-up');
     const figs = pg.figs.map((F, i) => figure(F, u, i, pg.figs.length, pi < window.BODY_PAGES.length - 1));
     figs.forEach(f => row.appendChild(f.el));
     const hasX = figs.some(f => f.F.xray);
@@ -331,8 +335,19 @@
     const onResize = () => { layout(); rz.forEach(clearTimeout); rz = [260, 700].map(ms => setTimeout(layout, ms)); };
     window.addEventListener('resize', onResize);
     layout();
-    requestAnimationFrame(() => live.classList.add('is-in'));
-    return { ph, destroy() {
+    // the pictures decode now, not at the first paint after the turn
+    if (warm) live.querySelectorAll('img').forEach(im => { if (im.decode) im.decode().catch(() => {}); });
+    let vw = innerWidth, vh = innerHeight;
+    function show() {
+      document.body.classList.add('bd-up');
+      live.style.visibility = '';
+      live.removeAttribute('aria-hidden');
+      // the window changed while parked (rotation): lay out again
+      if (vw !== innerWidth || vh !== innerHeight) layout();
+      requestAnimationFrame(() => live.classList.add('is-in'));
+    }
+    if (!warm) show();
+    return { ph, show, destroy() {
       rz.forEach(clearTimeout);
       if (xr) xr.destroy();
       window.removeEventListener('resize', onResize); window.removeEventListener('keydown', onKey);
@@ -347,13 +362,20 @@
   const LOST_MS = 700;
   let lostTimer = 0;
   const later = fn => requestAnimationFrame(() => requestAnimationFrame(fn));
+  let warm = null;   // the hidden layer for the engine's parked next page
   new MutationObserver(() => {
-    const ph = [...document.querySelectorAll('.obj-host .layer > svg[data-body]')].find(s => !s.closest('.obj-prerender'));
+    const all = [...document.querySelectorAll('.obj-host .layer > svg[data-body]')];
+    const ph = all.find(s => !s.closest('.obj-prerender'));
+    const parked = all.find(s => s.closest('.obj-prerender') && !s.closest('[data-parked-prev]'));   // the engine's next page, not the one just left
+    // the parked copy was dropped (another page was chosen) or replaced
+    if (warm && warm.ph !== ph && warm.ph !== parked) { warm.destroy(); warm = null; }
+    if (parked && !warm) warm = mount(parked, true);
     if (cur && ph === cur.ph) { clearTimeout(lostTimer); lostTimer = 0; return; }
     if (ph) {
       clearTimeout(lostTimer); lostTimer = 0;
       const old = cur;
-      cur = mount(ph);
+      if (warm && warm.ph === ph) { cur = warm; warm = null; cur.show(); }
+      else cur = mount(ph);
       if (old) later(() => old.destroy());
       return;
     }

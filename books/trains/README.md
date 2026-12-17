@@ -14,11 +14,11 @@ books/trains/
   index.html              entry page
   pages.js                the 30-page roster (window.BOOK_PAGES)
   cover.jpg               shelf card: the Jupiter steam engine photo
-                          (img/jupiter.jpg, 800×600 centre crop, no text)
+                          (img/jupiter.webp, 800×600 centre crop, no text)
   cover.png, og.png       social image: the toy-train page as it looks in
                           the book (cut-out lifted off the photo)
   favicon.svg             steam locomotive on rails at dusk
-  img/*.jpg               1500×1000 photo crops, one per page (clock, horse,
+  img/*.webp                1000×667 photo crops, one per page (clock, horse,
                           rocket, jupiter, mail, alberni, mallard, diesel,
                           electric, shinkansen, underground, funicular,
                           monorail, maglev, doubledecker, toy, plus plow,
@@ -26,7 +26,7 @@ books/trains/
                           tramtrain, rack, worktrain, firetrain, tram,
                           crane, grinder, tankcar, tracklayer)
   img/crane-hook.png      the crane's hook, cut out with alpha (painted
-                          out of crane.jpg so it can swing)
+                          out of crane.webp so it can swing)
   assets/
     js/backdrop.js        railway at dusk (viaduct train, rails, poles, signal)
     js/photocut.js        buildTrain(cfg): photo → layered cut-out SVG
@@ -61,13 +61,13 @@ over the photo so it reads clearly while it spins.
 ## Notes
 
 - Cut polygons are hand-traced in 1500×1000 crop pixels from gridded photos.
-- The clock photo had its own hands painted out (`img/clock.jpg`); the hands
+- The clock photo had its own hands painted out (`img/clock.webp`); the hands
   are drawn back on top as `tr-hand-*` layers so each can spin on its own.
-  The crane's hook is done the same way: painted out of `img/crane.jpg`
+  The crane's hook is done the same way: painted out of `img/crane.webp`
   and drawn back from `img/crane-hook.png` as a `tr-top` part.
-- `img/lightrail.jpg` has the orange METRO destination text painted out.
-- `img/tankcar.jpg` is cropped just right of the rail worker in the source
-  photo, so no person is in it; `img/tracklayer.jpg` had two tiny background
+- `img/lightrail.webp` has the orange METRO destination text painted out.
+- `img/tankcar.webp` is cropped just right of the rail worker in the source
+  photo, so no person is in it; `img/tracklayer.webp` had two tiny background
   workers painted out.
 - Each tap animation is unique: the horse trots, smoke and steam puff, the
   Jupiter bell rings, envelopes fly from the mail car, the GG1 sparks, the

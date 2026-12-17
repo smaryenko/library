@@ -19,6 +19,7 @@
     cover.src = story.cover;
     cover.alt = story.title + ' cover';
     cover.loading = 'lazy';
+    cover.decoding = 'async';   // decode off the main thread: the ring keeps spinning
 
     const meta = document.createElement('div');
     meta.className = 'meta';

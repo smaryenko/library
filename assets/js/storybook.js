@@ -25,7 +25,10 @@
   // pages.js has run, regardless of script order.
   let PAGES = [];
 
-  const FLIP_MS = 650;      // leaf flip duration (keep in sync with CSS)
+  // leaf flip duration; touch screens get a quicker flip (the CSS reads --flip)
+  const TOUCH = !!(window.matchMedia && matchMedia('(hover: none) and (pointer: coarse)').matches);
+  const FLIP_MS = TOUCH ? 480 : 650;
+  document.documentElement.style.setProperty('--flip', FLIP_MS + 'ms');
   const DISSOLVE_MS = 180;  // old content fade-out before the flip
 
   // --- state -------------------------------------------------------------
@@ -236,6 +239,8 @@
     // after this page's slots are laid out, re-centre (a caption changes the height)
     requestAnimationFrame(() => requestAnimationFrame(centreStage));
     activeObjects.length = 0;
+    // the picture being left: measured now, parked after the new page is up
+    leftBehind = measureLeaving();
     if (sceneHost) sceneHost.remove();   // keep the live scene; never destroy it
     leftPanelEl.innerHTML = '';
     rightPanelEl.innerHTML = '';
@@ -299,6 +304,8 @@
 
     fitImageSlot(imgSlot, imgLeft ? leftPanelEl : rightPanelEl, aspectOf(host), page);
     if (animate !== false) popIn();
+    parkLeaving(leftBehind, page); leftBehind = null;
+    noteShown(page, host, obj);
     schedulePrerender(i + 1, imgSlot);
   }
 
@@ -332,6 +339,8 @@
     overlayEl.classList.add('img-left', 'img-right');
     fitSpreadSlot(objLeftSlot, objRightSlot, aspectOf(host), page);
     if (animate !== false) popIn();
+    parkLeaving(leftBehind, page); leftBehind = null;
+    noteShown(page, host, obj);
     schedulePrerender(i + 1, objLeftSlot);
   }
 
@@ -344,7 +353,7 @@
   // change its name line by dispatching 'pair-name' { detail: { name } } on
   // (or inside) its host. No prerender for pair pages.
   function renderPairSpread(i, page, animate) {
-    dropPrerender();
+    dropAllPrerender();
     const halves = [];
     [['left', objLeftSlot, leftPanelEl], ['right', objRightSlot, rightPanelEl]].forEach(([side, slot, panel]) => {
       const half = page[side];
@@ -711,7 +720,7 @@
   // isn't held up by a build or by tearing down two heavy pictures.
   function leaveBook() {
     leaving = true;
-    dropPrerender();
+    dropAllPrerender();
   }
   window.addEventListener('pagehide', leaveBook);
   window.addEventListener('pageshow', e => { if (e.persisted) leaving = false; });
@@ -723,14 +732,66 @@
     cancelPrerenderWork();
     if (prerender) { prerender.host.remove(); prerender = null; }
   }
+  function dropAllPrerender() {
+    dropPrerender();
+    if (prevPre) { prevPre.host.remove(); prevPre = null; }
+    shown = null;
+  }
+
+  // --- keep the page just left, for a turn BACK ----------------------------
+  // The picture of the page being left is not thrown away: it is parked in
+  // the same hidden box (styles switched off, as for the next page), so going
+  // back one page reuses it instead of building it again. One page is kept.
+  let shown = null;     // { page, host, obj, r } the picture on screen now
+  let leftBehind = null; // the picture renderSpread is replacing (until parked)
+  let prevPre = null;   // { page, host, obj, key } the parked page just left
+  function noteShown(page, host, obj) {
+    shown = { page, host, obj };
+  }
+  // called at the top of renderSpread, before the slots are emptied
+  function measureLeaving() {
+    if (shown && shown.host.isConnected) shown.r = shown.host.getBoundingClientRect();
+    const s = shown; shown = null;
+    return s;
+  }
+  function parkLeaving(s, page) {
+    // a book whose live picture keeps per-visit state it can't hand back
+    // (hiding: the scratched fur + the caption it writes) opts out with
+    // `window.BOOK_KEEP_PREV = false`
+    if (!s || !s.r || s.page === page || leaving || window.BOOK_PRERENDER === false ||
+        window.BOOK_KEEP_PREV === false) return;
+    if (!s.r.width || !s.r.height) return;
+    const host = s.host;
+    host.className = 'obj-host';
+    host.style.cssText = `position:fixed;left:${s.r.left}px;top:${s.r.top}px;` +
+      `width:${s.r.width}px;height:${s.r.height}px;visibility:hidden;`;
+    host.querySelectorAll('style').forEach(st => {
+      if (st.hasAttribute('media')) return;
+      st.setAttribute('media', 'not all');
+      st.setAttribute('data-parked', '');
+    });
+    // marked so a book's own warm-up (body, rocketcat...) keeps warming the
+    // NEXT page rather than this one
+    host.setAttribute('data-parked-prev', '');
+    prerenderHome().appendChild(host);
+    prevPre = { page: s.page, host, obj: s.obj, key: prerenderKey() };
+  }
 
   function takePrerender(page) {
     cancelPrerenderWork();
-    const pre = prerender;
-    prerender = null;
+    const key = prerenderKey();
+    let pre = null;
+    // the next page or the page just left, if it is this one and was built
+    // under the same choices; any other parked copy goes
+    [prerender, prevPre].forEach(p => {
+      if (!p) return;
+      if (!pre && p.page === page && p.key === key) pre = p;
+      else p.host.remove();
+    });
+    prerender = prevPre = null;
     if (!pre) return null;
-    if (pre.page !== page) { pre.host.remove(); return null; }
     pre.host.removeAttribute('style');
+    pre.host.removeAttribute('data-parked-prev');
     pre.host.className = 'obj-host is-tappable';
     pre.host.querySelectorAll('style[data-parked]').forEach(s => {
       s.removeAttribute('media');
@@ -739,11 +800,27 @@
     return pre;
   }
 
+  // Branching books: `window.BOOK_NEXT_INDEX = i => index` names the page a
+  // forward turn from page i leads to (-1: none yet, e.g. a choice not picked),
+  // and `window.BOOK_PRERENDER_KEY = () => string` describes the state the
+  // pictures depend on (choices / flags); a parked copy built under another
+  // key is thrown away instead of shown. toyshop uses both via minigame.js.
+  function prerenderKey() {
+    try { return typeof window.BOOK_PRERENDER_KEY === 'function' ? String(window.BOOK_PRERENDER_KEY()) : ''; }
+    catch (e) { return ''; }
+  }
+
   function schedulePrerender(i, slot) {
     dropPrerender();
-    if (window.BOOK_PRERENDER === false || i >= PAGES.length) return;
+    if (window.BOOK_PRERENDER === false) return;
+    if (typeof window.BOOK_NEXT_INDEX === 'function') {
+      try { i = window.BOOK_NEXT_INDEX(i - 1); } catch (e) { return; }
+      if (typeof i !== 'number' || i < 0) return;
+    }
+    if (i >= PAGES.length) return;
     const page = PAGES[i];
     if (!page || page.textOnly || typeof page.build !== 'function') return;
+    if (prevPre && prevPre.page === page) return;   // already parked (the page just left)
     // wait for the current flip + pop to settle, then build only when the
     // main thread is idle so it never competes with a tap, a turn or leaving
     // the book
@@ -756,20 +833,26 @@
     }, FLIP_MS * 0.5 + 400);
   }
 
+  // the hidden box parked pictures live in (made on first use)
+  function prerenderHome() {
+    if (!prerenderBox) {
+      prerenderBox = document.createElement('div');
+      prerenderBox.className = 'obj-prerender';
+      prerenderBox.setAttribute('aria-hidden', 'true');
+      prerenderBox.style.cssText =
+        'position:fixed;left:0;top:0;width:0;height:0;z-index:0;' +
+        'opacity:.01;pointer-events:none;';
+      document.body.appendChild(prerenderBox);
+    }
+    return prerenderBox;
+  }
+
   function buildPrerender(page, slot) {
     {
       if (leaving) return;
       const r = slot.getBoundingClientRect();
       if (!r.width || !r.height) return;
-      if (!prerenderBox) {
-        prerenderBox = document.createElement('div');
-        prerenderBox.className = 'obj-prerender';
-        prerenderBox.setAttribute('aria-hidden', 'true');
-        prerenderBox.style.cssText =
-          'position:fixed;left:0;top:0;width:0;height:0;z-index:0;' +
-          'opacity:.01;pointer-events:none;';
-        document.body.appendChild(prerenderBox);
-      }
+      prerenderHome();
       const host = document.createElement('div');
       host.className = 'obj-host';
       host.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;` +
@@ -783,7 +866,7 @@
       });
       prerenderBox.appendChild(host);
       host.__obj = obj;
-      prerender = { page, host, obj };
+      prerender = { page, host, obj, key: prerenderKey() };
       // let it paint twice (decode images, rasterise once), then hide it so
       // the parked copy costs no compositing / GPU memory while it waits
       requestAnimationFrame(() => requestAnimationFrame(() => {

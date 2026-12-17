@@ -980,3 +980,14 @@ canvas.snow {
 @media (prefers-reduced-motion: reduce) {
   .book-loading .spinner { animation-duration: 2.4s; }
 }
+
+/* Touch screens (phones, tablets): no filter: drop-shadow on the pictures.
+   A filter over a picture whose parts animate is computed again at every
+   frame of the animation (and of the pop-in), which is what made turns and
+   taps stutter on Android. The picture stands on the page without its soft
+   shadow there; desktops keep it. */
+@media (hover: none) and (pointer: coarse) {
+  .obj-host,
+  .obj-slot.is-spread .obj-host,
+  .pair-pic .obj-host { filter: none; }
+}

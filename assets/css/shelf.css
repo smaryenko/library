@@ -584,3 +584,18 @@ body {
   from { transform: translate(-50%, 100px) rotate(0deg); }
   to   { transform: translate(-50%, 100px) rotate(360deg); }
 }
+
+/* Touch screens: no full-screen blur on the drifting glow (the radial
+   gradients are soft already) and no backdrop blur behind the buttons, which
+   re-blurred the moving background at every frame on phones. The buttons get
+   a slightly stronger fill instead. */
+@media (hover: none) and (pointer: coarse) {
+  .shelf-glow { filter: none; }
+  .shelf-badge, .carousel-btn, .offline-save {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .carousel-btn, .offline-save {
+    background: linear-gradient(160deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.1));
+  }
+}

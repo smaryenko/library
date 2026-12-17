@@ -212,7 +212,7 @@
   });
 
   // railway crane: the big hook swings on its cables. The hook was painted
-  // out of img/crane.jpg and is drawn back as its own layer (crane-hook.png)
+  // out of img/crane.webp and is drawn back as its own layer (crane-hook.png)
   // at its original spot, so it can move without leaving a copy behind.
   T.crane = () => buildTrain({
     img: 'crane',
@@ -281,7 +281,7 @@
 
   // CPG500 track-laying machine: it inches forward and drops new sleepers
   // under its gantry, one after another. (Two tiny workers in the photo's
-  // background were painted out of img/tracklayer.jpg.)
+  // background were painted out of img/tracklayer.webp.)
   const sleeper = x => `<rect x="${x}" y="676" width="58" height="16" rx="3" fill="#6b4a2e"/>
     <rect x="${x}" y="676" width="58" height="5" rx="2" fill="#8a6542"/>`;
   T.tracklayer = () => buildTrain({

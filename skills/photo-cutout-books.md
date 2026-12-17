@@ -21,7 +21,7 @@ them:
 
 ```js
 T.mail = () => buildTrain({
-  img: 'mail',                                  // img/mail.jpg, 1500×1000
+  img: 'mail',                                  // img/mail.webp, 1000×667
   cuts: { 'tr-body': [[x, y], …], 'tr-front': [[x, y], …] },
   fx: { 'fx-tr': '<g>…</g>' },                  // or fn(glowFilterUrl)
   parts: { 'tr-hand-min': '<g>…</g>' },         // optional
@@ -40,7 +40,7 @@ changes. The cost is hard edges, so trace carefully.
 1. Find photos (Wikimedia Commons API, set a `User-Agent`, sleep between
    requests). Show a numbered contact sheet and let the user pick. **Colour
    photos only.**
-2. Crop to 3:2 and resize to 1500×1000 (PIL). Save as `img/<key>.jpg`.
+2. Crop to 3:2 and trace on a 1500×1000 working copy (PIL). Ship it as `img/<key>.webp`, 1000×667 (`cwebp -q 80 -m 6 -resize 1000 0 -metadata none`): the cuts are in viewBox units, so the shipped size does not matter to them.
 3. Draw a labelled 50 px grid over the crop, view it, and trace polygons in
    crop pixels. Zoom into tricky edges (noses, wheels) with a finer grid.
 4. One element, one track. If two things need different motions, give them
@@ -84,7 +84,7 @@ hand work: ONE cut per photo and a tap animation picked by kind.
   (1500×1000), written to the book's `assets/js/cuts.js`. Where GrabCut goes
   wrong, give it a better hand seed or force background patches (sky, trees,
   ground shadows, which it tends to keep under dark cars).
-- Photos are 1200×800 like trains (the viewBox stays 1500×1000).
+- Photos ship as 1000×667 WebP like trains (the viewBox stays 1500×1000).
 - `books/motorcycles` uses `VEH.page` too, but its cuts are hand-traced
   polygons (no GrabCut), drawn over gridded views of each photo.
 - `books/beach` uses `VEH.scene({ img, cuts, moves, dir, fx, at })`: up to

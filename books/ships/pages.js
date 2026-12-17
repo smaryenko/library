@@ -2,7 +2,7 @@
 //
 // 32 real photos turned into pop-up cut-outs (same style as
 // books/trains), in parts: Ships of long ago; Small boats; Working boats; Giants of the sea; Under the waves.
-// Each page: img/<img>.jpg, its cut polygon (assets/js/cuts.js) and a tap
+// Each page: img/<img>.webp, its cut polygon (assets/js/cuts.js) and a tap
 // animation kind (assets/js/photo-vehicles.js: drive, siren, dig, fly, hover,
 // launch, sail, speed, still); dir = which way it faces (1 right, -1 left).
 // The next page's photo is prerendered by the shared engine (storybook.js).
