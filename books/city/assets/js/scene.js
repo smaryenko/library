@@ -119,7 +119,9 @@ function mount(el) {
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     // lift the picture above the caption label at the bottom
-    camera.setViewOffset(w, h, 0, -h * 0.03, w, h);   // sits a little low; the caption is small
+    // sits a little low; on tall (portrait) screens much lower, so the city
+    // is centred in the space above the caption instead of near the top
+    camera.setViewOffset(w, h, 0, -h * (w / h < 1 ? 0.12 : 0.03), w, h);
     camera.updateProjectionMatrix();
   };
   new ResizeObserver(resize).observe(host);

@@ -484,6 +484,11 @@ function makeWorld(renderer) {
   }
   function applyCam(c) {
     camera.position.copy(c.pos); camera.lookAt(c.tgt);
+    // the haze starts beyond what this shot looks at: on portrait screens the
+    // camera stands much further back (wide shots past 400 units), inside the
+    // fixed fog, and the whole picture was washed out as if under an overlay
+    const cd = c.pos.distanceTo(c.tgt);
+    scene.fog.near = Math.max(260, cd + 80); scene.fog.far = Math.max(700, cd * 2.6);
     if (camera.fov !== c.fov) { camera.fov = c.fov; camera.updateProjectionMatrix(); }
     camPos.copy(c.pos); camTgt.copy(c.tgt);
     sun.position.copy(c.tgt).addScaledVector(SUN_DIR, 150); sun.target.position.copy(c.tgt);
@@ -518,7 +523,8 @@ function makeWorld(renderer) {
   function resize(w, h, f = h) {
     aspect = w / h; free = Math.max(0.4, Math.min(1, f / h));
     camera.aspect = aspect;
-    camera.setViewOffset(w, h, 0, (h - f) / 2 + f * 0.03, w, h);
+    // portrait: a little lower, centred in the space above the caption
+    camera.setViewOffset(w, h, 0, (h - f) / 2 + f * (aspect < 1 ? -0.06 : 0.03), w, h);
     camera.updateProjectionMatrix(); dirty = true;
     if (!fly) applyCam(camFor(page));
   }

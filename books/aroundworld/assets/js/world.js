@@ -42,6 +42,7 @@ const TURN_A0 = 0.85;
 const CAM_FOV = 30, CAM_PITCH = 0.66, TARGET = [0, 3, -8];
 const FIT_HALF_W = 31, FIT_HALF_H = 19;
 const LOWER = 0.12;                  // the whole scene sits this much lower on the screen
+const PORTRAIT_FIT = 0.62, PORTRAIT_LOWER = 0.1;    // tall screens: closer (the world fills the width and reaches below the bottom edge), a little lower
 const LEAN = 0.30;                   // cards lean back a little
 const FOLD_T = 0.85, RISE_SPREAD = 1.7, LAND_FOLD_T = 1.6;
 // a turn takes TURN_T; a click during a turn carries on from there in CHAIN_T
@@ -109,15 +110,22 @@ function loadPlace(pl) {
   ]);
 }
 const texCache = new Map();          // data URI -> Promise<THREE.Texture>
+let RENDERER = null;                  // set by makeGlobe, for texture upload ahead
 function texture(uri, repeat) {
   const k = uri.length + ':' + uri.slice(-48) + (repeat ? 'r' : '');
   if (!texCache.has(k)) texCache.set(k, new Promise(res => {
     const im = new Image();
+    // decoded and uploaded to the GPU as soon as it loads (in the
+    // background, ahead of the turn): before, the first frame that showed a
+    // new place decoded + uploaded every picture at once, which stalled the
+    // page turn (a blink)
     im.onload = () => {
       const t = new THREE.Texture(im);
       t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
       if (repeat) t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping;
-      t.needsUpdate = true; t.userData.img = im; res(t);
+      t.needsUpdate = true; t.userData.img = im;
+      const up = () => { try { if (RENDERER && RENDERER.initTexture) RENDERER.initTexture(t); } catch (e) { /* uploaded on first use */ } res(t); };
+      (im.decode ? im.decode() : Promise.resolve()).then(up, up);
     };
     im.onerror = () => res(null);
     im.src = uri;
@@ -207,6 +215,7 @@ const petalTex = () => canvasTex(32, 32, (x) => {
 
 // ---- the world -----------------------------------------------------------------------
 function makeGlobe(renderer) {
+  RENDERER = renderer;
   const PLACES = window.GLOBE_PLACES, ORDER = window.GLOBE_ORDER || PLACES.map((_, i) => i), BIOMES = window.GLOBE_BIOMES;
   const placeOf = section => PLACES[ORDER[((section % ORDER.length) + ORDER.length) % ORDER.length]];
   const scene = new THREE.Scene();
@@ -831,7 +840,17 @@ function makeGlobe(renderer) {
 
   // ---- camera, sky and size ----
   let dist = 60, camKey = '', capNdc = -1;     // capNdc: the caption's top in screen units (-1 = none)
+  // Fitted once per screen size: the stage calls this again after every turn
+  // and whenever the caption changes height (a longer place name), which
+  // moved the camera each time. Same width x height = keep the fit as it is;
+  // only a real size change (rotation) fits again.
+  let fitKey = '', fitAt = 0;
   function resize(w, h, free = h) {
+    // (the first ~1.5 s at a size still settle it: the caption gets laid
+    // out and measured a moment after the book opens / the phone turns)
+    const key = w + 'x' + h, now = performance.now();
+    if (key === fitKey && now - fitAt > 1500) { skyMat.uniforms.uPx.value = renderer.getPixelRatio(); dirty = true; return; }
+    if (key !== fitKey) { fitKey = key; fitAt = now; }
     camera.aspect = w / h;
     const tn = Math.tan(CAM_FOV * Math.PI / 360), f = Math.max(0.4, Math.min(1, free / h));
     capNdc = free < h ? 1 - 2 * free / h : -1;
@@ -839,7 +858,12 @@ function makeGlobe(renderer) {
     // little world shows more of its curve and looks too round
     dist = Math.max(FIT_HALF_H / (tn * Math.sqrt(f)), FIT_HALF_W / (tn * camera.aspect));
     skyMat.uniforms.uPx.value = renderer.getPixelRatio();
-    camera.setViewOffset(w, h, 0, (h - free) / 2 - free * LOWER, w, h);
+    // portrait phones: the world is fitted to the width, so it came out small
+    // in the lower half with an empty sky above. There it may fill more of the
+    // width (the edges of the curve may crop a little) and sits higher.
+    const tall = camera.aspect < 1;
+    if (tall) dist = Math.max(FIT_HALF_H / (tn * Math.sqrt(f)), FIT_HALF_W * PORTRAIT_FIT / (tn * camera.aspect));
+    camera.setViewOffset(w, h, 0, (h - free) / 2 - free * (tall ? PORTRAIT_LOWER : LOWER), w, h);
     scene.fog.near = dist * 1.3; scene.fog.far = dist * 3.4;
     camera.updateProjectionMatrix();
     // the sky quad fills the view just inside the far plane; the moon up and to the right
@@ -889,8 +913,8 @@ G.register('globe', r => makeGlobe(r));
 
 // ---- taps ------------------------------------------------------------------------------
 // On the globe a tap anywhere turns day <-> night, except in the outer EDGE of the screen
-// at the left and right, where it turns the page (the engine's own left / right tap). Swipes
-// in the middle do nothing: the page turns only with the buttons, the arrow keys and the edges.
+// at the left and right, where it turns the page (the engine's own left / right tap). A
+// sideways swipe in the middle turns the page too.
 // Capture listeners on window: the engine's pointer handlers never see a middle press.
 let globeToggle = null, press = null;
 const globeUp = () => document.body.classList.contains('book-scene3d') &&
@@ -907,7 +931,14 @@ window.addEventListener('pointerup', e => {
   const p = press; press = null;
   if (!p || e.pointerId !== p.id) return;
   e.stopImmediatePropagation();
-  if (Math.hypot(e.clientX - p.x, e.clientY - p.y) < 14) globeToggle();
+  const dx = e.clientX - p.x, dy = e.clientY - p.y;
+  if (Math.hypot(dx, dy) < 14) { globeToggle(); return; }
+  // a sideways swipe turns the page like in the other books (right-to-left
+  // = onward), through the page buttons so the engine does the turn
+  if (Math.abs(dx) >= 60 && Math.abs(dx) > Math.abs(dy)) {
+    const b = document.querySelector(dx < 0 ? '.page-btn.next' : '.page-btn.prev');
+    if (b) b.click();
+  }
 }, true);
 window.addEventListener('pointercancel', () => { press = null; }, true);
 })();

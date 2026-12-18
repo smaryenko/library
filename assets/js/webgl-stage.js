@@ -98,6 +98,8 @@ const GRACE_MS = 700;   // a page turn may unmount the old placeholder before th
 document.head.insertAdjacentHTML('beforeend', `<style>
   .book-scene3d .obj-slot.is-caption{position:fixed!important;left:50%!important;top:auto!important;bottom:84px!important;
     width:min(560px,90vw)!important;height:auto!important;transform:translateX(-50%)!important;pointer-events:none}
+  /* while measuring the reserved room: a caption as tall as 3 lines of text */
+  .book-scene3d .obj-slot.is-caption .text-block.cap-reserve{min-height:calc(1.3em + 3 * 1.35em)}
 </style>`);
 
 function placeholder(kind, section = 0) {
@@ -108,6 +110,7 @@ function placeholder(kind, section = 0) {
 // captions are re-placed when they change size (fonts arriving, a longer text, the page's
 // entrance animation ending); a few timed re-placements after each page change catch the rest
 const capWatch = new WeakSet();
+let capFit = null;          // { key: 'w x h', floor, base }: caption placement, once per screen size
 const capRO = new ResizeObserver(() => requestAnimationFrame(resize));
 function resizeSoon() { requestAnimationFrame(resize); [350, 900].forEach(ms => setTimeout(resize, ms)); }
 
@@ -125,22 +128,38 @@ function resize() {
   // by a stale amount and slid under the buttons). Its bottom goes to just above the top of
   // the nav buttons, never below it; captions are re-placed whenever their size changes.
   const caps = Array.from(document.querySelectorAll('.book-scene3d .obj-slot.is-caption .text-block')).filter(c => !c.closest('.obj-prerender'));
-  // the first SHOWN button (BOOK_NAV 'minimal' hides the first / last ones: a hidden one measures 0)
-  const nav = Array.from(document.querySelectorAll('.page-btn')).find(b => b.offsetParent !== null && b.getBoundingClientRect().height > 0);
-  // nav row under the caption (portrait) or a column at the side (landscape)
-  const navTop = nav ? nav.getBoundingClientRect().top : h;
-  const floor = (navTop > h * 0.7 ? navTop : h) - 14;
+  // Where the caption goes is the same on every page: the nav row and the
+  // caption slot don't move. Both are measured once per screen size (and
+  // again on rotation); each page only reads its caption's own height.
+  const key = w + 'x' + h;
+  if (!capFit || capFit.key !== key) {
+    // the first SHOWN button (BOOK_NAV 'minimal' hides the first / last ones: a hidden one measures 0)
+    const nav = Array.from(document.querySelectorAll('.page-btn')).find(b => b.offsetParent !== null && b.getBoundingClientRect().height > 0);
+    // nav row under the caption (portrait) or a column at the side (landscape)
+    const navTop = nav ? nav.getBoundingClientRect().top : h;
+    const c0 = caps[caps.length - 1];
+    if (c0) {
+      // The room for the caption is reserved for 3 lines of text, once: a
+      // 3-line-tall box is measured, its top is where every caption starts.
+      // Each caption's box then fits its own lines (no measuring per page);
+      // the scene is framed above the reserved room.
+      const was = parseFloat(c0.style.top) || 0;
+      c0.classList.add('cap-reserve');
+      const base = c0.getBoundingClientRect().top - was, hh = c0.offsetHeight;
+      c0.classList.remove('cap-reserve');
+      const floor = navTop > h * 0.7 ? navTop - 14 : h - 22;   // landscape (nav at the side): a clear margin
+      capFit = { key, base, floor, dy: Math.round(floor - base - hh) };
+    }
+  }
   let top = h;
-  caps.forEach(cap => {
-    // measured where it is (no reset to 0 first), and written only when it
-    // really moves: the reset + re-set on every re-place (at once, 350 ms,
-    // 900 ms after a turn) re-drew the caption each time, a double blink
+  if (capFit) caps.forEach(cap => {
     if (cap.style.position !== 'relative') cap.style.position = 'relative';
     const was = parseFloat(cap.style.top) || 0;
-    const r = cap.getBoundingClientRect();
-    const dy = Math.round(floor - (r.bottom - was));
+    // the reserved place, but never so low that a longer caption (or one
+    // measured mid-entrance) runs off the bottom of the screen
+    const dy = Math.min(capFit.dy, Math.round(capFit.floor - capFit.base - cap.offsetHeight));
     if (Math.abs(dy - was) >= 1) cap.style.top = dy + 'px';
-    top = Math.min(top, r.top + dy);
+    top = Math.min(top, capFit.base + dy);
     if (!capWatch.has(cap)) { capWatch.add(cap); capRO.observe(cap); }
   });
   world.resize(w, h, top > h * 0.4 && top < h ? top - 8 : h);
