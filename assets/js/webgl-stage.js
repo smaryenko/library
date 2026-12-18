@@ -102,9 +102,14 @@ const GRACE_MS = 700;   // a page turn may unmount the old placeholder before th
 // SCREEN (.scene-cap, a child of <body>): plain CSS keeps its bottom just
 // above the page buttons, its height follows the text, nothing is measured.
 document.head.insertAdjacentHTML('beforeend', `<style>
-  .book-scene3d .obj-overlay .obj-slot.is-caption{visibility:hidden!important}
+  .book-scene3d .obj-overlay .obj-slot.is-caption:not([data-cap-live]){visibility:hidden!important}
+  /* a puzzle caption stays in the book (its puzzle code needs it there); it is
+     pinned to the bottom like before and nudged above the buttons in resize() */
+  .book-scene3d .obj-overlay .obj-slot.is-caption[data-cap-live]{position:fixed!important;left:50%!important;top:auto!important;
+    bottom:84px!important;width:min(560px,90vw)!important;height:auto!important;transform:translateX(-50%)!important}
   .obj-slot.is-caption.scene-cap{position:fixed;top:auto;right:auto;height:auto;margin:0;left:50%;bottom:84px;width:min(560px,90vw);transform:translateX(-50%);
     z-index:5;pointer-events:none;display:none}
+  .obj-slot.is-caption.scene-cap .text-block{pointer-events:auto}
   .book-scene3d .obj-slot.is-caption.scene-cap{display:block}
   /* phone landscape: the page buttons are a column at the side */
   @media (orientation: landscape) and (max-height: 520px){ .obj-slot.is-caption.scene-cap{bottom:14px} }
@@ -119,11 +124,25 @@ function syncCaption() {
     capBox.className = 'obj-slot is-caption scene-cap';
     capBox.setAttribute('aria-live', 'polite');
     document.body.appendChild(capBox);
+    // a tap in the caption (a puzzle's answers) is the caption's own: it
+    // must not also reach the engine's window listeners, which read a tap on
+    // the left half of the screen as "back" (the puzzles' own handlers and
+    // minigame.js's capture listeners still run first)
+    ['pointerdown', 'pointerup', 'click'].forEach(ev => capBox.addEventListener(ev, e => e.stopPropagation()));
   }
+  // the shown page's caption block is MOVED into the box (not copied: a
+  // copy had no handlers, so a puzzle in the caption couldn't be tapped).
+  // The engine builds a new block for every page; the old one is dropped.
   const src = Array.from(document.querySelectorAll('.obj-overlay:not(.is-back) .obj-slot.is-caption .text-block'))
     .filter(c => !c.closest('.obj-prerender')).pop();
-  const html = src ? src.outerHTML : '';
-  if (capBox.__html !== html) { capBox.__html = html; capBox.innerHTML = html; }
+  if (!src) return;
+  // a caption with a puzzle in it (answers, buttons) stays in the book where
+  // the puzzle code (minigame.js) keeps track of it: moving it out made taps
+  // on the answers misbehave. Only plain text captions move to the box.
+  const slot = src.closest('.obj-slot');
+  const live = !!src.querySelector('button, input, select, textarea, a[href], .mg-panel, [data-mg-input]');
+  if (slot && slot.hasAttribute('data-cap-live') !== live) { slot.toggleAttribute('data-cap-live', live); if (live) resizeSoon(); }
+  capBox.replaceChildren(...(live ? [] : [src]));
 }
 
 function placeholder(kind, section = 0) {
@@ -152,6 +171,17 @@ function resize() {
     if (r.height > 0) capFit = { key, top: r.top };
   }
   const top = capFit ? capFit.top : h;
+  // puzzle captions (left in the book): its bottom just above the buttons,
+  // measured where it is and moved only if it is off
+  document.querySelectorAll('.obj-overlay:not(.is-back) .obj-slot.is-caption[data-cap-live] .text-block').forEach(cap => {
+    const nav = Array.from(document.querySelectorAll('.page-btn')).find(b => b.offsetParent !== null && b.getBoundingClientRect().height > 0);
+    const navTop = nav ? nav.getBoundingClientRect().top : h;
+    const floor = navTop > h * 0.7 ? navTop - 14 : h - 22;
+    if (cap.style.position !== 'relative') cap.style.position = 'relative';
+    const was = parseFloat(cap.style.top) || 0;
+    const dy = Math.round(was + floor - cap.getBoundingClientRect().bottom);
+    if (Math.abs(dy - was) >= 1) cap.style.top = dy + 'px';
+  });
   world.resize(w, h, top > h * 0.4 && top < h ? top - 8 : h);
   world.dirty = true;
 }
@@ -257,6 +287,7 @@ function close() {
   cancelAnimationFrame(raf);
   holder = null; liveKind = null; lostAt = 0;
   document.body.classList.remove('book-scene3d');
+  if (capBox) capBox.replaceChildren();
   if (wrap) { wrap.style.opacity = '0'; wrap.remove(); }
 }
 
@@ -316,7 +347,9 @@ let downAt = null;
 window.addEventListener('pointerdown', e => { downAt = { x: e.clientX, y: e.clientY }; }, true);
 window.addEventListener('pointerup', e => {
   const d = downAt; downAt = null;
-  if (!d || onControl(e.target)) return;
+  // (a tap in the caption box / a puzzle is never a step: before, a tap on an
+  // answer at the left was read as "back")
+  if (!d || onControl(e.target) || (e.target.closest && e.target.closest('.scene-cap, .mg-panel, [data-mg-input]'))) return;
   const dx = e.clientX - d.x, dy = e.clientY - d.y;
   let dir = 0;
   if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) >= 60) dir = dx < 0 ? 1 : -1;

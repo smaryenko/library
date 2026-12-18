@@ -3,6 +3,9 @@
 // picture (tap = next question; assets/js/felt.js + assets/js/scenes.js).
 (function () {
   'use strict';
+  // no layer baking: every tap rewrites the felt board's words and pieces
+  // in the picture, so a baked layer kept switching back to live (a blink)
+  window.BOOK_BAKE = false;
   const F = id => () => window.buildFeltScene(id);
   window.BOOK_PAGES = [
     { title: 'At the park', build: F('park'),
