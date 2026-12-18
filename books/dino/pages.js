@@ -9,6 +9,9 @@
 
 (function () {
   'use strict';
+  // picture layers baked into plain images (pseudo3d-object.js BOOK_BAKE):
+  // drawn once at 75% resolution instead of re-drawn live
+  window.BOOK_BAKE = 0.75;
 
   // face the other way: the whole picture is mirrored on its root <svg>, so
   // every layer copy flips while the animations inside stay untouched

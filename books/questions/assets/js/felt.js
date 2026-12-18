@@ -418,8 +418,10 @@ window.buildFeltScene = function (id) {
   for (const kind in PLAYS) css += `@keyframes ${uid}-pl-${kind}{${PLAYS[kind][1]}}`;
   css += `.${uid}-arrow{opacity:0;transition:opacity ${PRESS_T}s ease}` +
     `.${uid}-in-arrow{transform:translate(200px,150px);transition:transform ${MOVE_T}s cubic-bezier(.45,0,.3,1)}`;
-  css += `.${uid}-ans{opacity:0;transform-box:fill-box;transform-origin:50% 50%;transform:scale(1.1) translateY(-4px);transition:opacity ${PRESS_T}s ease ${TEXT_AT}s, transform ${PRESS_T}s cubic-bezier(.3,1.6,.5,1) ${TEXT_AT}s}`;
-  ST.forEach((s, i) => { css += `svg[data-st="${i}"] .${uid}-ans${i}{opacity:1;transform:none}`; });
+  // the answer word only fades in: scaling it (with an overshoot) re-drew the
+  // text at the start and the end of the move, so it blinked twice on phones
+  css += `.${uid}-ans{opacity:0;transition:opacity ${PRESS_T}s ease ${TEXT_AT}s}`;
+  ST.forEach((s, i) => { css += `svg[data-st="${i}"] .${uid}-ans${i}{opacity:1}`; });
   arrows.forEach((ar, i) => {
     if (!ar) return;
     const [x, y, a] = ar;

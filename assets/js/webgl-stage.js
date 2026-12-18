@@ -132,11 +132,14 @@ function resize() {
   const floor = (navTop > h * 0.7 ? navTop : h) - 14;
   let top = h;
   caps.forEach(cap => {
-    cap.style.position = 'relative';
-    cap.style.top = '0px';
+    // measured where it is (no reset to 0 first), and written only when it
+    // really moves: the reset + re-set on every re-place (at once, 350 ms,
+    // 900 ms after a turn) re-drew the caption each time, a double blink
+    if (cap.style.position !== 'relative') cap.style.position = 'relative';
+    const was = parseFloat(cap.style.top) || 0;
     const r = cap.getBoundingClientRect();
-    const dy = Math.round(floor - r.bottom);
-    cap.style.top = dy + 'px';
+    const dy = Math.round(floor - (r.bottom - was));
+    if (Math.abs(dy - was) >= 1) cap.style.top = dy + 'px';
     top = Math.min(top, r.top + dy);
     if (!capWatch.has(cap)) { capWatch.add(cap); capRO.observe(cap); }
   });

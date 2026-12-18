@@ -6,6 +6,9 @@
 // assets/js/paper.js); puzzles: assets/js/tasks.js (shared assets/js/minigame.js).
 (function () {
   'use strict';
+  // picture layers baked into plain images (pseudo3d-object.js BOOK_BAKE):
+  // drawn once at 75% resolution instead of re-drawn live
+  window.BOOK_BAKE = 0.75;
   const S = () => window.SPELLBOOK_SCENES;
   const T = () => window.SPELLBOOK_TASKS;
   window.MINIGAME_CAPTION = 'below';   // title + text under the book, the page holds the puzzle

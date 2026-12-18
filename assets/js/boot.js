@@ -100,6 +100,13 @@
     }
   }
   function start() {
+    // a loading screen in the HTML: let it paint before the (synchronous,
+    // sometimes long) first page build, so it is really seen
+    if (document.querySelector('.book-loading') && !start.painted) {
+      start.painted = true;
+      requestAnimationFrame(function () { requestAnimationFrame(start); });
+      return;
+    }
     var entry = resolveEntry();
     try { ensureChrome(entry); } catch (e) { /* non-fatal */ }
 

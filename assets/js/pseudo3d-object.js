@@ -185,6 +185,67 @@ const OBJ_PARALLAX = 0.12; // px shift per depth unit per pointer unit
 // inner <svg>, which starts that object's embedded keyframes once, then clears
 // it on animationend so a later click can re-trigger. The storybook engine
 // calls play() when a tap lands on the pop-up image.
+// ---- baking (opt-in: window.BOOK_BAKE = true, or a number = resolution) ----
+// A live SVG layer is re-drawn by the browser on every first show, page turn
+// and layer change, filters included, once per depth layer. A baked layer is
+// drawn ONCE into a plain picture and then only moved.
+//  - still layers (nothing animates in them) are drawn into a bitmap at
+//    BAKE_RES (0.75 = 25% fewer pixels each way) and shown as an <img>;
+//  - layers with idle loops become an <img> of the SVG itself (the loops
+//    keep running inside it, full resolution);
+//  - layers with tap animations (is-playing) or text (web fonts don't reach
+//    an SVG image) stay live.
+// The live <svg> stays in the layer, hidden (visibility: no paint), so the
+// engine still reads its data-fit / data-hit and sets its classes.
+const BAKE_RES_DEFAULT = 0.75;
+function bakeLayers(scene) {
+  const res = typeof window.BOOK_BAKE === 'number' ? window.BOOK_BAKE : BAKE_RES_DEFAULT;
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  scene.querySelectorAll(':scope > .layer').forEach(layer => {
+    const svg = layer.querySelector(':scope > svg');
+    if (!svg || layer.__baked || !svg.isConnected) return;
+    if (svg.querySelector('text, foreignObject, video')) return;
+    let idle = false, tap = false;
+    try {
+      const n0 = svg.getAnimations({ subtree: true }).length;
+      idle = n0 > 0;
+      svg.classList.add('is-playing');
+      const n1 = svg.getAnimations({ subtree: true }).length;
+      svg.classList.remove('is-playing');
+      tap = n1 > n0;                    // something only moves on a tap
+    } catch (e) { return; }
+    if (tap) return;
+    const w = layer.clientWidth, h = layer.clientHeight;
+    if (!(w > 0 && h > 0)) return;
+    layer.__baked = true;
+    const copy = svg.cloneNode(true);
+    copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    copy.setAttribute('width', w); copy.setAttribute('height', h);
+    const url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(copy));
+    const src = new Image();
+    src.decoding = 'async';
+    src.src = url;
+    const put = imgSrc => {
+      if (!svg.isConnected) return;
+      const img = new Image();
+      img.className = 'obj-baked';
+      img.alt = '';
+      img.setAttribute('aria-hidden', 'true');
+      img.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none';
+      img.src = imgSrc;
+      const show = () => { if (!svg.isConnected) return; layer.insertBefore(img, svg); svg.style.visibility = 'hidden'; };
+      (img.decode ? img.decode() : Promise.resolve()).then(show, show);
+    };
+    (src.decode ? src.decode() : new Promise((ok, no) => { src.onload = ok; src.onerror = no; })).then(() => {
+      if (idle) { put(url); return; }            // keeps its loops
+      const cw = Math.max(1, Math.round(w * dpr * res)), ch = Math.max(1, Math.round(h * dpr * res));
+      const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+      cv.getContext('2d').drawImage(src, 0, 0, cw, ch);
+      cv.toBlob(b => put(b ? URL.createObjectURL(b) : url), 'image/png');
+    }, () => { layer.__baked = false; });
+  });
+}
+
 function mountObject(host, svgString, opts = {}) {
   const maxTilt = opts.maxTilt ?? OBJ_MAX_TILT;
   const parallax = opts.parallax ?? OBJ_PARALLAX;
@@ -286,6 +347,7 @@ function mountObject(host, svgString, opts = {}) {
   });
 
   apply(0, 0);
+  if (window.BOOK_BAKE) requestAnimationFrame(() => bakeLayers(scene));
   return { scene, apply, play };
 }
 
