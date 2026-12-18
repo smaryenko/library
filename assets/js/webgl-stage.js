@@ -95,12 +95,36 @@ const worlds = {};
 const GRACE_MS = 700;   // a page turn may unmount the old placeholder before the new one mounts
 // WebGL pages: the caption goes to the bottom, above the nav buttons, so it
 // never covers the scene (the scene is framed above it in resize())
+// The caption is NOT placed inside the book: the book is scaled / moved with
+// a CSS transform, which turns `position: fixed` into "fixed to the book", so
+// it had to be measured and nudged in code (and jumped as the book settled).
+// Instead each page's caption text is copied into one box fixed to the
+// SCREEN (.scene-cap, a child of <body>): plain CSS keeps its bottom just
+// above the page buttons, its height follows the text, nothing is measured.
 document.head.insertAdjacentHTML('beforeend', `<style>
-  .book-scene3d .obj-slot.is-caption{position:fixed!important;left:50%!important;top:auto!important;bottom:84px!important;
-    width:min(560px,90vw)!important;height:auto!important;transform:translateX(-50%)!important;pointer-events:none}
-  /* while measuring the reserved room: a caption as tall as 3 lines of text */
-  .book-scene3d .obj-slot.is-caption .text-block.cap-reserve{min-height:calc(1.3em + 3 * 1.35em)}
+  .book-scene3d .obj-overlay .obj-slot.is-caption{visibility:hidden!important}
+  .obj-slot.is-caption.scene-cap{position:fixed;top:auto;right:auto;height:auto;margin:0;left:50%;bottom:84px;width:min(560px,90vw);transform:translateX(-50%);
+    z-index:5;pointer-events:none;display:none}
+  .book-scene3d .obj-slot.is-caption.scene-cap{display:block}
+  /* phone landscape: the page buttons are a column at the side */
+  @media (orientation: landscape) and (max-height: 520px){ .obj-slot.is-caption.scene-cap{bottom:14px} }
+  /* the room the scene keeps free: a caption 3 lines tall */
+  .scene-cap.cap-reserve .text-block{min-height:calc(1.3em + 3 * 1.35em)}
 </style>`);
+let capBox = null;
+function syncCaption() {
+  if (!document.body.classList.contains('book-scene3d')) return;
+  if (!capBox) {
+    capBox = document.createElement('div');
+    capBox.className = 'obj-slot is-caption scene-cap';
+    capBox.setAttribute('aria-live', 'polite');
+    document.body.appendChild(capBox);
+  }
+  const src = Array.from(document.querySelectorAll('.obj-overlay:not(.is-back) .obj-slot.is-caption .text-block'))
+    .filter(c => !c.closest('.obj-prerender')).pop();
+  const html = src ? src.outerHTML : '';
+  if (capBox.__html !== html) { capBox.__html = html; capBox.innerHTML = html; }
+}
 
 function placeholder(kind, section = 0) {
   // transparent; data-hit = the area that plays the scene instead of turning
@@ -109,9 +133,7 @@ function placeholder(kind, section = 0) {
 
 // captions are re-placed when they change size (fonts arriving, a longer text, the page's
 // entrance animation ending); a few timed re-placements after each page change catch the rest
-const capWatch = new WeakSet();
-let capFit = null;          // { key: 'w x h', floor, base }: caption placement, once per screen size
-const capRO = new ResizeObserver(() => requestAnimationFrame(resize));
+let capFit = null;          // { key: 'w x h', top }: the reserved caption room, once per screen size
 function resizeSoon() { requestAnimationFrame(resize); [350, 900].forEach(ms => setTimeout(resize, ms)); }
 
 function resize() {
@@ -119,49 +141,17 @@ function resize() {
   const w = wrap.clientWidth || innerWidth, h = wrap.clientHeight || innerHeight;
   renderer.setPixelRatio(Math.max(0.5, Math.min(devicePixelRatio || 1, DPR_MAX) * quality));
   renderer.setSize(w, h, false);
-  // the caption sits at the bottom (CSS above): frame the scene above it.
-  // The CSS alone can't move it (the slot sits in the book's transformed
-  // layout box), so the text block is shifted down to just above the nav
-  // buttons, then measured.
-  // Every caption on screen is placed (mid-turn the old and the new page both have one; the
-  // first in the DOM was often the old one, so the new caption was never moved, or was moved
-  // by a stale amount and slid under the buttons). Its bottom goes to just above the top of
-  // the nav buttons, never below it; captions are re-placed whenever their size changes.
-  const caps = Array.from(document.querySelectorAll('.book-scene3d .obj-slot.is-caption .text-block')).filter(c => !c.closest('.obj-prerender'));
-  // Where the caption goes is the same on every page: the nav row and the
-  // caption slot don't move. Both are measured once per screen size (and
-  // again on rotation); each page only reads its caption's own height.
+  // the scene is framed above the room for a 3-line caption (measured on the
+  // screen-fixed box, once per screen size: it doesn't move with the book)
+  syncCaption();
   const key = w + 'x' + h;
-  if (!capFit || capFit.key !== key) {
-    // the first SHOWN button (BOOK_NAV 'minimal' hides the first / last ones: a hidden one measures 0)
-    const nav = Array.from(document.querySelectorAll('.page-btn')).find(b => b.offsetParent !== null && b.getBoundingClientRect().height > 0);
-    // nav row under the caption (portrait) or a column at the side (landscape)
-    const navTop = nav ? nav.getBoundingClientRect().top : h;
-    const c0 = caps[caps.length - 1];
-    if (c0) {
-      // The room for the caption is reserved for 3 lines of text, once: a
-      // 3-line-tall box is measured, its top is where every caption starts.
-      // Each caption's box then fits its own lines (no measuring per page);
-      // the scene is framed above the reserved room.
-      const was = parseFloat(c0.style.top) || 0;
-      c0.classList.add('cap-reserve');
-      const base = c0.getBoundingClientRect().top - was, hh = c0.offsetHeight;
-      c0.classList.remove('cap-reserve');
-      const floor = navTop > h * 0.7 ? navTop - 14 : h - 22;   // landscape (nav at the side): a clear margin
-      capFit = { key, base, floor, dy: Math.round(floor - base - hh) };
-    }
+  if (capBox && (!capFit || capFit.key !== key)) {
+    capBox.classList.add('cap-reserve');
+    const r = capBox.getBoundingClientRect();
+    capBox.classList.remove('cap-reserve');
+    if (r.height > 0) capFit = { key, top: r.top };
   }
-  let top = h;
-  if (capFit) caps.forEach(cap => {
-    if (cap.style.position !== 'relative') cap.style.position = 'relative';
-    const was = parseFloat(cap.style.top) || 0;
-    // the reserved place, but never so low that a longer caption (or one
-    // measured mid-entrance) runs off the bottom of the screen
-    const dy = Math.min(capFit.dy, Math.round(capFit.floor - capFit.base - cap.offsetHeight));
-    if (Math.abs(dy - was) >= 1) cap.style.top = dy + 'px';
-    top = Math.min(top, capFit.base + dy);
-    if (!capWatch.has(cap)) { capWatch.add(cap); capRO.observe(cap); }
-  });
+  const top = capFit ? capFit.top : h;
   world.resize(w, h, top > h * 0.4 && top < h ? top - 8 : h);
   world.dirty = true;
 }
@@ -273,6 +263,7 @@ function close() {
 new MutationObserver(() => {
   const svg = findHolder();
   if (svg) open(svg);
+  syncCaption();                 // a new page's text -> the screen-fixed box
 }).observe(document.documentElement, { childList: true, subtree: true });
 
 // tap on the WebGL picture / Space / Enter: play it (worlds without steps)
