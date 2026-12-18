@@ -375,6 +375,9 @@ function makeCastle(renderer) {
     // back page (printed face down when the book is closed)
     const back = mesh(new THREE.PlaneGeometry(PW, backH).rotateX(Math.PI / 2).translate(0, 0, backH / 2), paperMaterial(PW, backH, false));
     painted(back, art.back, 0);
+    // one-sided, like its underside (both were double-sided 0.003 apart: they
+    // fought in the depth buffer and the painting blinked while the book opened)
+    back.material.side = THREE.FrontSide;
     back.receiveShadow = true; sp.back.add(back);
     // the other side (seen while the page turns): the floor painting of the
     // spread before, so the turning leaf looks like that floor page lifting
@@ -382,7 +385,7 @@ function makeCastle(renderer) {
     const paper = mesh(new THREE.PlaneGeometry(PW, backH).rotateX(-Math.PI / 2).translate(0, 0.003, backH / 2),
       under ? paperMaterial(PW, backH, false)
         : new THREE.MeshStandardMaterial({ color: PLAIN, emissive: PLAIN, emissiveIntensity: 0.5, roughness: 0.95, side: THREE.FrontSide }));
-    if (under) painted(paper, under, 0);
+    if (under) { paper.material.side = THREE.FrontSide; painted(paper, under, 0); }
     paper.receiveShadow = true; sp.back.add(paper);
 
     // cards

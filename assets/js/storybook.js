@@ -1207,7 +1207,47 @@
     setTimeout(() => bookEl.classList.remove('bump-l', 'bump-r'), 260);
   }
 
+  // ---- phone status bar colour (meta theme-color) ----
+  // Each book's index.html sets one fixed colour, which often didn't match
+  // its backdrop (or a backdrop that changes per page). The top edge of the
+  // shown backdrop is sampled instead: its SVG is drawn small into a canvas
+  // and the top-centre pixel read. WebGL books report their own (webgl-stage).
+  window.setThemeColor = (r, g, b) => {
+    let m = document.querySelector('meta[name="theme-color"]');
+    if (!m) { m = document.createElement('meta'); m.name = 'theme-color'; document.head.appendChild(m); }
+    m.content = '#' + [r, g, b].map(v => (v | 0).toString(16).padStart(2, '0')).join('');
+  };
+  let themeT = 0;
+  function syncThemeColor() {
+    clearTimeout(themeT);
+    themeT = setTimeout(() => {
+      if (document.querySelector('.popup3d-wrap')) return;          // a WebGL scene is on top
+      const bgs = Array.from(document.querySelectorAll('.winter-bg')).filter(b => getComputedStyle(b).display !== 'none' && +getComputedStyle(b).opacity > 0.5);
+      const svg = bgs.length && bgs[bgs.length - 1].querySelector('svg');
+      if (!svg) {
+        const c = getComputedStyle(document.body).backgroundColor.match(/\d+/g);
+        if (c && (c[3] == null || +c[3] > 0)) window.setThemeColor(+c[0], +c[1], +c[2]);
+        return;
+      }
+      const W = 32, H = Math.max(8, Math.round(W * innerHeight / Math.max(1, innerWidth)));
+      const copy = svg.cloneNode(true);
+      copy.setAttribute('width', W); copy.setAttribute('height', H);
+      if (!copy.getAttribute('xmlns')) copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+          const cx = cv.getContext('2d'); cx.drawImage(img, 0, 0, W, H);
+          const d = cx.getImageData(W >> 1, 0, 1, 1).data;
+          if (d[3] > 200) window.setThemeColor(d[0], d[1], d[2]);
+        } catch (e) { /* no colour */ }
+      };
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(copy));
+    }, 450);
+  }
+
   function updateStatus() {
+    syncThemeColor();
     statusEl.textContent = `${index + 1} / ${PAGES.length}`;
     // at the first page: first + prev disabled; at the last: next + last disabled
     const atFirst = index === 0 && !looped(), atLast = index === PAGES.length - 1 && !looped();

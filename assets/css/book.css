@@ -513,8 +513,12 @@ canvas.snow {
 }
 .obj-overlay.pop-run .text-block {
   animation: pop-text 380ms cubic-bezier(.22, 1, .32, 1.1) both;
-  /* promote to its own compositor layer and stop sub-pixel text re-rendering
-     mid-animation — that re-rendering was the "blink" on mobile. */
+}
+/* The text keeps its own compositor layer and the same smoothing ALL the
+   time. Switching them on for the pop and off after it re-drew the text
+   twice (once at the start, once 380 ms later, with different
+   antialiasing): that was the double blink after every turn. */
+.obj-overlay .text-block {
   will-change: transform, opacity;
   transform: translateZ(0);
   backface-visibility: hidden;

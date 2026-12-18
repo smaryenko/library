@@ -90,7 +90,7 @@ function env(renderer) {
 const FACTORY = {};
 let firstKind = null;
 let renderer = null, world = null, wrap = null, holder = null, raf = 0, quality = 1;
-let liveKind = null, lostAt = 0;
+let liveKind = null, lostAt = 0, topSample = 0;
 const worlds = {};
 const GRACE_MS = 700;   // a page turn may unmount the old placeholder before the new one mounts
 // WebGL pages: the caption goes to the bottom, above the nav buttons, so it
@@ -158,6 +158,7 @@ function open(svg) {
   if (liveKind === kind && world && world.show) {        // same world: continue the shot
     holder = svg; lostAt = 0;
     world.show(sectionOf(svg));
+    topSample = 40;
     resizeSoon();                    // the new page's caption: move it down too (again once laid out)
     return;
   }
@@ -169,6 +170,25 @@ function open(svg) {
     renderer.shadowMap.enabled = TIER > 0;
     renderer.shadowMap.type = PHONE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
     renderer.domElement.setAttribute('role', 'img');
+    // Phones drop the GPU context when the app goes to the background; the
+    // book then stayed black for good. Ask for it back (preventDefault), and
+    // once restored redraw everything (three.js re-uploads the textures). If
+    // it doesn't come back soon after the page is visible again, reload.
+    let lostCtx = false, reloadT = 0;
+    renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); lostCtx = true; }, false);
+    renderer.domElement.addEventListener('webglcontextrestored', () => {
+      lostCtx = false; clearTimeout(reloadT);
+      if (world) world.dirty = true;
+      resize();
+    }, false);
+    const checkBack = () => {
+      if (document.hidden) return;
+      if (world) world.dirty = true;
+      clearTimeout(reloadT);
+      reloadT = setTimeout(() => { if (lostCtx || (renderer.getContext() && renderer.getContext().isContextLost())) location.reload(); }, 1500);
+    };
+    document.addEventListener('visibilitychange', checkBack);
+    window.addEventListener('pageshow', checkBack);
     wrap = document.createElement('div');
     wrap.className = 'popup3d-wrap';
     wrap.style.cssText = 'position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0;transition:opacity 300ms ease';
@@ -186,6 +206,7 @@ function open(svg) {
   resize();
   resizeSoon();                    // again once the caption is laid out
   world.enter(sectionOf(svg), lastDir < 0);
+  topSample = 40;               // ~40 frames in: the sky is drawn
   let last = performance.now(), slow = 0;
   const loop = now => {
     raf = requestAnimationFrame(loop);
@@ -201,6 +222,15 @@ function open(svg) {
     if (world.update(dt) || world.dirty) {
       world.dirty = false;
       renderer.render(world.scene, world.camera);
+      // the phone's status bar (meta theme-color) takes the colour of the
+      // scene's top edge: read right after drawing (the buffer is still there)
+      if (topSample > 0 && --topSample === 0) {
+        try {
+          const gl = renderer.getContext(), px = new Uint8Array(4);
+          gl.readPixels(gl.drawingBufferWidth >> 1, gl.drawingBufferHeight - 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+          if (window.setThemeColor) window.setThemeColor(px[0], px[1], px[2]);
+        } catch (e) { /* no colour */ }
+      }
       wrap.style.opacity = '1';
     }
     // adaptive resolution: frames slower than ~30 fps for a while lower it
