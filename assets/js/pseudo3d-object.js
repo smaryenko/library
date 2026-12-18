@@ -200,11 +200,14 @@ const OBJ_PARALLAX = 0.12; // px shift per depth unit per pointer unit
 const BAKE_RES_DEFAULT = 0.75;
 function bakeLayers(scene) {
   const res = typeof window.BOOK_BAKE === 'number' ? window.BOOK_BAKE : BAKE_RES_DEFAULT;
+  if (!(res > 0)) return;
   const dpr = Math.min(window.devicePixelRatio || 1, 3);
   scene.querySelectorAll(':scope > .layer').forEach(layer => {
     const svg = layer.querySelector(':scope > svg');
     if (!svg || layer.__baked || !svg.isConnected) return;
-    if (svg.querySelector('text, foreignObject, video')) return;
+    if (svg.querySelector('text, foreignObject, video') || svg.hasAttribute('data-popup3d')) return;
+    // pictures from files (photo cut-outs) can't load inside an SVG image
+    if (Array.from(svg.querySelectorAll('image')).some(im => !/^data:/.test(im.getAttribute('href') || im.getAttribute('xlink:href') || ''))) return;
     let idle = false, tap = false;
     try {
       const n0 = svg.getAnimations({ subtree: true }).length;
@@ -233,7 +236,21 @@ function bakeLayers(scene) {
       img.setAttribute('aria-hidden', 'true');
       img.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none';
       img.src = imgSrc;
-      const show = () => { if (!svg.isConnected) return; layer.insertBefore(img, svg); svg.style.visibility = 'hidden'; };
+      const show = () => {
+        if (!svg.isConnected || !layer.__baked) return;
+        layer.insertBefore(img, svg); svg.style.visibility = 'hidden';
+        // the page changes its picture later (a puzzle step, a state): the
+        // picture is no longer right, so the live SVG comes back for good
+        const strip = c => (c || '').replace(/\bis-playing\b/g, '').trim();
+        const mine = m => m.type === 'attributes' && m.target === svg &&
+          (m.attributeName === 'style' || (m.attributeName === 'class' && strip(m.oldValue) === strip(svg.getAttribute('class'))));
+        const mo = new MutationObserver(list => {
+          if (list.every(mine)) return;        // our own hiding / the tap class
+          mo.disconnect(); unbake();
+        });
+        mo.observe(svg, { attributes: true, attributeOldValue: true, childList: true, subtree: true, characterData: true });
+      };
+      const unbake = () => { svg.style.visibility = ''; img.remove(); };
       (img.decode ? img.decode() : Promise.resolve()).then(show, show);
     };
     (src.decode ? src.decode() : new Promise((ok, no) => { src.onload = ok; src.onerror = no; })).then(() => {
@@ -347,7 +364,8 @@ function mountObject(host, svgString, opts = {}) {
   });
 
   apply(0, 0);
-  if (window.BOOK_BAKE) requestAnimationFrame(() => bakeLayers(scene));
+  // on for every book unless it opts out (BOOK_BAKE = false, e.g. daynight's slider)
+  if (window.BOOK_BAKE !== false) requestAnimationFrame(() => bakeLayers(scene));
   return { scene, apply, play };
 }
 

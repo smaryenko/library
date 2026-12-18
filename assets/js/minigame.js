@@ -281,8 +281,9 @@ window.addEventListener('pointermove', () => {
 }, { passive: true });
 setInterval(updateLocks, 500);
 function nudge() {
-  const p = document.querySelector('.mg-panel');
-  if (p) { p.classList.remove('mg-nudge'); void p.offsetWidth; p.classList.add('mg-nudge'); }
+  // only the locked arrow wobbles: shaking the whole puzzle (a big drawn
+  // picture, rotated) made the browser re-draw it every frame, and it
+  // blinked as it got and lost its own layer
   const nx = document.querySelector('.page-btn.next');
   if (nx) { nx.classList.remove('mg-nudge-btn'); void nx.offsetWidth; nx.classList.add('mg-nudge-btn'); }
 }
@@ -503,8 +504,11 @@ function renderTask(panel, p, id, i) {
     },
     miss(target) {
       misses++;
-      const t = target || body;
-      t.classList.remove('mg-wobble'); void t.offsetWidth; t.classList.add('mg-wobble');
+      // a wrong pick shakes the picked piece only; with no piece given, the
+      // whole puzzle is NOT shaken (it re-drew the big picture every frame
+      // and blinked as it got / lost its own layer): the arrow shakes instead
+      const t = (target && target.classList ? target : null) || document.querySelector('.page-btn.next');
+      if (t) { t.classList.remove('mg-wobble'); void t.offsetWidth; t.classList.add('mg-wobble'); }
       if (misses >= HINT_AFTER && !hinted) api.hint();
     },
     hint() {
@@ -1093,7 +1097,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .is-hint{animation:mg-glow 1.2s ease-in-out infinite}
 @keyframes mg-glow{50%{box-shadow:0 0 0 4px #ffd23a inset,0 0 14px #ffd23a}}
 .mg-wobble{animation:mg-wobble .42s ease-in-out}
-@keyframes mg-wobble{20%{transform:translateX(-6px) rotate(-2deg)}40%{transform:translateX(6px) rotate(2deg)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+@keyframes mg-wobble{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
 .mg-nudge{animation:mg-wobble .42s ease-in-out}
 .mg-hint{display:none;margin-top:.45em;font-size:.9em;color:#7a5a2a;font-style:italic}
 .mg-hint.is-on{display:block}

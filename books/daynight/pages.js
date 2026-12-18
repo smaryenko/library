@@ -25,6 +25,8 @@
   // one pops in (storybook.js BOOK_TURN = 'fade'). The two-layer swap
   // (BOOK_SWAP = 'layers') is no longer used by this book.
   window.BOOK_TURN = 'fade';
+  // no layer baking: the slider moves and fades parts inside each layer live
+  window.BOOK_BAKE = false;
   // no prerendered next page (a second full scene in memory ran phones out
   // of memory); each page is built when it is turned to
   window.BOOK_PRERENDER = false;

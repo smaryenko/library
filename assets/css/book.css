@@ -974,8 +974,9 @@ canvas.snow {
 .book-loading.is-done { opacity: 0; pointer-events: none; }
 /* ordinary books: the screen only appears if loading takes over ~0.3 s, so a
    quick book never flashes it */
-.book-loading.is-late:not(.is-done) { animation: book-loading-late 0.25s ease 0.3s both; }
-@keyframes book-loading-late { from { opacity: 0; } to { opacity: 1; } }
+/* (ordinary books, .is-late: shown at once too. A delayed fade-in never ran:
+   the page build blocks the main thread right after the first frame, so the
+   screen stayed invisible exactly while it was needed.) */
 .book-loading .spinner {
   width: 44px;
   height: 44px;
