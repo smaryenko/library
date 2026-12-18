@@ -420,7 +420,9 @@ window.buildFeltScene = function (id) {
     `.${uid}-in-arrow{transform:translate(200px,150px);transition:transform ${MOVE_T}s cubic-bezier(.45,0,.3,1)}`;
   // the answer word only fades in: scaling it (with an overshoot) re-drew the
   // text at the start and the end of the move, so it blinked twice on phones
-  css += `.${uid}-ans{opacity:0;transition:opacity ${PRESS_T}s ease ${TEXT_AT}s}`;
+  // shown / hidden in one step (no fade), at the moment the question changes:
+  // a fading text is re-drawn at the start and the end of the fade (a blink)
+  css += `.${uid}-ans{opacity:0;transition:opacity 0s linear ${TEXT_AT}s}`;
   ST.forEach((s, i) => { css += `svg[data-st="${i}"] .${uid}-ans${i}{opacity:1}`; });
   arrows.forEach((ar, i) => {
     if (!ar) return;
@@ -454,8 +456,9 @@ window.buildFeltScene = function (id) {
     @keyframes ${uid}-rn{0%{transform:translateY(0)}100%{transform:translateY(24px)}}
     .${uid}-snow{animation:${uid}-sn 4s linear infinite}
     @keyframes ${uid}-sn{0%{transform:translateY(0)}100%{transform:translateY(30px)}}
-    .${uid}-tag{transition:transform ${PRESS_T}s ease}
-    svg.${uid}-peel .${uid}-tag{transform:translate(0,-4px) rotate(-2deg)}
+    /* the question tag no longer lifts and tilts on a tap: moving the text
+       (rotated) re-drew it at the start and the end of the move, so the
+       question blinked twice on phones; its words just change in place */
     @media (prefers-reduced-motion: reduce){svg *{animation:none!important;transition-duration:.01s!important}}`;
 
   const ORDER = ['fb-board', 'fb-far', 'fb-mid', 'fb-near', 'fb-pieces', 'fb-face'];
